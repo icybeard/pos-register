@@ -78,11 +78,40 @@ void main() {
     expect(shortages.first.isWeighted, false);
   });
 
-  test('product never stocked → onHand 0 → shortage = full request', () async {
+  test('product whose stock is not tracked → no shortage', () async {
+    // No delivery, count or adjustment ever reached this register, so there is
+    // nothing to check against. Blocking here stopped every sale in shops that
+    // don't track stock, behind a manager PIN.
+    expect(await guard.check([piece(qty: 2)]), isEmpty);
+  });
+
+  test('sales and returns alone do not make a product tracked', () async {
+    await stock.record(productId: 'prod-coke', delta: -4, reason: StockMovementReason.sale);
+    await stock.record(productId: 'prod-coke', delta: 1, reason: StockMovementReason.returnMovement);
+    expect(await guard.check([piece(qty: 2)]), isEmpty);
+  });
+
+  test('tracked product counted down to zero → shortage = full request', () async {
+    await stock.record(productId: 'prod-coke', delta: 2, reason: StockMovementReason.delivery);
+    await stock.record(productId: 'prod-coke', delta: -2, reason: StockMovementReason.sale);
     final shortages = await guard.check([piece(qty: 2)]);
     expect(shortages, hasLength(1));
     expect(shortages.first.onHand, 0);
     expect(shortages.first.shortageUnits, 2);
+  });
+
+  test('stock pulled from central (transfer, write-off) counts as tracked', () async {
+    await db.into(db.stockMovementsTable).insert(StockMovementsTableCompanion.insert(
+          clientUuid: 'central-1',
+          tenantId: tenantId,
+          productId: 'prod-coke',
+          delta: 1,
+          reason: 'transfer',
+          deviceId: 'central',
+          createdAt: DateTime.utc(2026, 12, 1),
+        ));
+    final shortages = await guard.check([piece(qty: 3)]);
+    expect(shortages.single.onHand, 1);
   });
 
   test('already negative stock (previously authorised oversell) still flags next sale', () async {
@@ -113,11 +142,13 @@ void main() {
   test('mixed cart: one line ok, two lines short → two shortages returned', () async {
     await stock.record(productId: 'prod-coke', delta: 10, reason: StockMovementReason.delivery);
     await stock.record(productId: 'prod-bread', delta: 100, reason: StockMovementReason.delivery);
-    // prod-juice never stocked → 0
+    await stock.record(productId: 'prod-juice', delta: 0, reason: StockMovementReason.recount);
+    // prod-juice counted at 0 → tracked and empty
     final shortages = await guard.check([
       piece(productId: 'prod-coke', qty: 2),       // ok (10 ≥ 2)
       weighted(productId: 'prod-bread', grams: 500),  // short (100 < 500)
       piece(productId: 'prod-juice', qty: 1),      // short (0 < 1)
+      piece(productId: 'prod-water', qty: 1),      // not tracked → skipped
     ]);
     expect(shortages, hasLength(2));
     expect(shortages.map((s) => s.productId).toSet(),
@@ -140,7 +171,13 @@ void main() {
       delta: 5,
       reason: StockMovementReason.delivery,
     );
-    // storeB has no stock
+    // storeB counted it and has none
+    await stock.record(
+      storeId: storeB,
+      productId: 'prod-coke',
+      delta: 0,
+      reason: StockMovementReason.recount,
+    );
 
     // Guard pointed at storeA sees 5, no shortage for qty 3
     final guardA = OversellGuard(stock, storeId: storeA);

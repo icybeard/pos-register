@@ -59,12 +59,17 @@ class OversellGuard {
   ///
   /// Returns one `OversellShortage` per line that would go negative.
   /// Empty list = no override needed.
+  ///
+  /// Lines whose product isn't stock-tracked on this register are skipped:
+  /// with no delivery or count ever recorded there is nothing to check, and
+  /// treating that as "0 on hand" put every sale behind a manager PIN.
   Future<List<OversellShortage>> check(List<SalesLineInput> lines) async {
     final shortages = <OversellShortage>[];
     for (final line in lines) {
       final decrement = line.isWeighted ? line.weightGrams : line.quantity;
       if (decrement <= 0) continue;
-      final onHand = await _stock.quantityOnHand(line.productId, storeId: storeId);
+      final onHand = await _stock.trackedQuantityOnHand(line.productId, storeId: storeId);
+      if (onHand == null) continue;
       if (decrement > onHand) {
         shortages.add(OversellShortage(
           productId: line.productId,

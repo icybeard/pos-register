@@ -50,6 +50,7 @@ import 'services/sales/sales_service.dart';
 import 'services/sales/shift_service.dart';
 import 'services/sync/sync_status_service.dart';
 import 'services/override/manager_override_service.dart';
+import 'services/override/server_override_check.dart';
 import 'services/override/oversell_guard.dart';
 import 'data/repositories/cashier_repository.dart';
 import 'data/repositories/stock_movement_repository.dart';
@@ -417,7 +418,7 @@ class _PosAppState extends State<PosApp> {
     final transport = ApiClientSyncTransport(_apiClient);
     final scheduler = SyncScheduler(
       worker: SyncWorker(db: _db, transport: transport, deviceId: deviceId),
-      puller: SyncPuller(db: _db, transport: transport, tenantId: tenantId),
+      puller: SyncPuller(db: _db, transport: transport, tenantId: tenantId, storeId: _activeStoreId),
     );
     _syncScheduler = scheduler;
     scheduler.start();
@@ -448,10 +449,15 @@ class _PosAppState extends State<PosApp> {
     return SalesGuards(
       guard: OversellGuard(
         StockMovementRepository(_db, tenantId: tenantId, deviceId: deviceId),
+        storeId: _activeStoreId,
       ),
       overrideService: ManagerOverrideService(
         CashierRepository(_db, tenantId: tenantId),
         verifier: bcryptVerify,
+        online: ServerOverrideCheck(
+          (login, pin) => _apiClient.verifyManagerOverride(login: login, pin: pin),
+          tenantId: tenantId,
+        ).call,
       ),
     );
   }

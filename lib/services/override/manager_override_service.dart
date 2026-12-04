@@ -26,12 +26,24 @@ enum OverrideResult {
   /// silently succeed — surface so admin can reactivate or the cashier can
   /// find a different manager.
   inactive,
+
+  /// The PIN has to be checked by the server and the server can't be reached.
+  /// Not counted as a failed attempt.
+  offline,
+
+  /// The server refused because of too many wrong attempts for this login.
+  tooManyAttempts,
 }
 
 /// Signature of a PIN-hash checker. Production wires bcrypt (pointycastle);
 /// tests inject a stub like `(pin, hash) => pin == hash` to avoid bcrypt's
 /// 100ms+ per-call cost in a test loop.
 typedef PinVerifier = bool Function(String pin, String storedHash);
+
+/// Asks the server to check [login] + [pin]. Production wires
+/// [ServerOverrideCheck]; it never throws, a lost connection comes back as
+/// [OverrideResult.offline].
+typedef OnlineOverrideCheck = Future<ManagerOverrideOutcome> Function(String login, String pin);
 
 /// Register-side manager-PIN override for oversell + void + discount over
 /// limit. Verifies locally against the drift [UsersTable] — runs offline,
@@ -47,12 +59,18 @@ class ManagerOverrideService {
   ManagerOverrideService(
     this._cashiers, {
     required PinVerifier verifier,
+    OnlineOverrideCheck? online,
     this.maxFailedAttempts = 3,
     this.lockoutDuration = const Duration(seconds: 30),
-  }) : _verify = verifier;
+  })  : _verify = verifier,
+        _online = online;
 
   final CashierRepository _cashiers;
   final PinVerifier _verify;
+
+  /// Used when this register has no PIN hash for the login, which is the
+  /// normal case: central keeps PIN hashes off registers on purpose.
+  final OnlineOverrideCheck? _online;
 
   /// Number of failed attempts that triggers a lockout. Per-service state so
   /// dismissing and re-opening the dialog doesn't reset the counter — the
@@ -102,6 +120,8 @@ class ManagerOverrideService {
       // Success unconditionally resets the counter.
       _failedAttempts = 0;
       _lockedUntil = null;
+    } else if (outcome.result == OverrideResult.offline) {
+      // Nobody guessed anything: the server just couldn't be asked.
     } else {
       _failedAttempts++;
       if (_failedAttempts >= maxFailedAttempts) {
@@ -117,10 +137,17 @@ class ManagerOverrideService {
       return const ManagerOverrideOutcome(result: OverrideResult.notFound);
     }
     final user = await _cashiers.findByLogin(normalized);
+    final hasLocalHash = user?.pinHash != null && user!.pinHash!.isNotEmpty;
+    final online = _online;
+    if (!hasLocalHash && online != null) {
+      // Synced users arrive without pin_hash, and a manager may not be synced
+      // to this register yet: the server checks the PIN and the role.
+      return online(normalized, pin);
+    }
     if (user == null) {
       return const ManagerOverrideOutcome(result: OverrideResult.notFound);
     }
-    if (user.pinHash == null || user.pinHash!.isEmpty) {
+    if (!hasLocalHash) {
       // A user row with no local PIN hash — e.g. owner who only uses
       // email+password on the web. Can't verify locally.
       return const ManagerOverrideOutcome(result: OverrideResult.wrongPin);

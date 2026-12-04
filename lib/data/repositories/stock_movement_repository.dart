@@ -17,7 +17,14 @@ abstract final class StockMovementReason {
   static const writeoff = 'writeoff';
   static const recount = 'recount';
 
+  /// Moved between stores on central. Never recorded on a register, only pulled.
+  static const transfer = 'transfer';
+
   static const all = {sale, returnMovement, delivery, adjustment, writeoff, recount};
+
+  /// Reasons that mean someone manages this product's stock. Sales and returns
+  /// alone don't: a shop that never receives or counts stock sells from "0".
+  static const tracking = {delivery, adjustment, writeoff, recount, transfer};
 }
 
 /// Local-first stock-movement repository. Register-authoritative: every row
@@ -112,6 +119,16 @@ class StockMovementRepository {
   /// For piece goods: pieces. For weighted: grams.
   Future<int> quantityOnHand(String productId, {String? storeId}) async {
     final rows = await _buildQuery(productId, storeId: storeId).get();
+    return rows.fold<int>(0, (sum, r) => sum + r.delta);
+  }
+
+  /// On-hand for a product whose stock is tracked here, or null when no
+  /// delivery, count, adjustment, write-off or transfer for it has reached
+  /// this register (see [StockMovementReason.tracking]).
+  Future<int?> trackedQuantityOnHand(String productId, {String? storeId}) async {
+    final rows = await _buildQuery(productId, storeId: storeId).get();
+    final tracked = rows.any((r) => StockMovementReason.tracking.contains(r.reason));
+    if (!tracked) return null;
     return rows.fold<int>(0, (sum, r) => sum + r.delta);
   }
 

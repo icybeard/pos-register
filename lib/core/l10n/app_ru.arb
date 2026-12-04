@@ -713,6 +713,8 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "managerOverrideInactive": "Учётная запись отключена",
+  "managerOverrideOffline": "Нет связи с сервером. PIN менеджера проверяется онлайн",
+  "managerOverrideTooMany": "Слишком много попыток. Повторите позже",
   "paymentRemaining": "Осталось",
   "posSearchHint": "Поиск / штрих-код / SKU",
   "posScanPrompt": "Отсканируйте товар",

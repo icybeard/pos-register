@@ -173,4 +173,69 @@ void main() {
       expect(calls, 1, reason: 'known login triggers exactly one verifier call');
     });
   });
+
+  group('online check (PIN hashes never reach registers)', () {
+    UserRow approver(String id) => UserRow(
+          id: id,
+          tenantId: tenantId,
+          name: 'Менеджер',
+          login: 'boss',
+          role: 'manager',
+          isActive: true,
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        );
+
+    test('synced manager without a local hash → asks the server → ok', () async {
+      await cashiers.create(storeId: storeId, name: 'boss', login: 'boss', pinHash: '', role: 'manager');
+      final asked = <String>[];
+      final online = ManagerOverrideService(
+        cashiers,
+        verifier: plainVerify,
+        online: (login, pin) async {
+          asked.add('$login/$pin');
+          return ManagerOverrideOutcome(result: OverrideResult.ok, user: approver('srv-1'));
+        },
+      );
+
+      final out = await online.verify(login: ' BOSS ', pin: '2222');
+
+      expect(out.result, OverrideResult.ok);
+      expect(out.user?.id, 'srv-1');
+      expect(asked, ['boss/2222']);
+    });
+
+    test('login not synced yet → still asks the server', () async {
+      final online = ManagerOverrideService(
+        cashiers,
+        verifier: plainVerify,
+        online: (_, _) async => ManagerOverrideOutcome(result: OverrideResult.ok, user: approver('srv-2')),
+      );
+
+      expect((await online.verify(login: 'boss', pin: '2222')).user?.id, 'srv-2');
+    });
+
+    test('no connection → offline, and it does not count as a failed attempt', () async {
+      final online = ManagerOverrideService(
+        cashiers,
+        verifier: plainVerify,
+        maxFailedAttempts: 1,
+        online: (_, _) async => const ManagerOverrideOutcome(result: OverrideResult.offline),
+      );
+
+      expect((await online.verify(login: 'boss', pin: '2222')).result, OverrideResult.offline);
+      expect(online.isLocked, isFalse);
+    });
+
+    test('a local hash is still checked locally, without the server', () async {
+      await seed(login: 'masha', role: 'manager', pin: '9999');
+      final online = ManagerOverrideService(
+        cashiers,
+        verifier: plainVerify,
+        online: (_, _) => fail('server must not be asked'),
+      );
+
+      expect((await online.verify(login: 'masha', pin: '9999')).result, OverrideResult.ok);
+    });
+  });
 }

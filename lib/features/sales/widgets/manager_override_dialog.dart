@@ -96,6 +96,10 @@ class _ManagerOverrideDialogState extends State<ManagerOverrideDialog> {
         return l.managerOverrideInsufficientRole(name);
       case OverrideResult.inactive:
         return l.managerOverrideInactive;
+      case OverrideResult.offline:
+        return l.managerOverrideOffline;
+      case OverrideResult.tooManyAttempts:
+        return l.managerOverrideTooMany;
     }
   }
 
