@@ -265,7 +265,6 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
         hotkey: 'F7',
         onTap: () => XReportSheet.show(
           context,
-          api: widget.api,
           shiftId: widget.shiftId,
           cashierName: widget.cashierName,
         ),

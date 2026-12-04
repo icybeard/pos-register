@@ -578,6 +578,15 @@ class ApiClient {
     return _get('/api/sync/pull', params, AuthFlavor.device);
   }
 
+  /// One sync push batch (`{device_id, batch_id, entries}`) under the
+  /// register's device token. Used by the sync scheduler.
+  Future<Map<String, dynamic>> syncPushBatch(Map<String, dynamic> body) =>
+      _post('/api/sync/push', body, AuthFlavor.device);
+
+  /// One page of `GET /api/sync/pull` under the device token.
+  Future<Map<String, dynamic>> syncPullPage(Map<String, String> query) =>
+      _get('/api/sync/pull', query, AuthFlavor.device);
+
   Future<Map<String, dynamic>> syncStatus() async {
     return _get('/api/sync/status', null, AuthFlavor.device);
   }

@@ -24,6 +24,14 @@ abstract interface class ShiftService {
 
   /// Closes [shiftId], recording the counted cash.
   Future<void> close(String shiftId, {int cashEndTiyin = 0});
+
+  /// Puts cash into ([deposit] true) or takes it out of the drawer.
+  Future<void> cashMove(String shiftId,
+      {required int amountTiyin, required bool deposit});
+
+  /// The shift's receipts, oldest first, in the server's snake_case shape
+  /// (`id`, `receipt_number`, `total_amount_tiyin`, `cash_amount_tiyin`, …).
+  Future<List<Map<String, dynamic>>> receipts(String shiftId);
 }
 
 class LocalShiftService implements ShiftService {
@@ -77,6 +85,35 @@ class LocalShiftService implements ShiftService {
   Future<void> close(String shiftId, {int cashEndTiyin = 0}) =>
       _repo.close(shiftId, cashEndTiyin: cashEndTiyin);
 
+  @override
+  Future<void> cashMove(String shiftId,
+          {required int amountTiyin, required bool deposit}) =>
+      _repo.recordCashMove(shiftId, amountTiyin: amountTiyin, deposit: deposit);
+
+  @override
+  Future<List<Map<String, dynamic>>> receipts(String shiftId) async {
+    final q = _db.select(_db.receiptsTable)
+      ..where((r) => r.tenantId.equals(_tenantId) & r.shiftId.equals(shiftId))
+      ..orderBy([(r) => OrderingTerm.asc(r.createdAt)]);
+    final rows = await q.get();
+    return [for (final r in rows) receiptShape(r)];
+  }
+
+  /// Same keys as the receipt sync payload and the server's receipt rows.
+  static Map<String, dynamic> receiptShape(ReceiptRow r) => {
+        'id': r.id,
+        'receipt_number': r.receiptNumber,
+        'created_at': r.createdAt.toIso8601String(),
+        'total_amount_tiyin': r.totalAmountTiyin,
+        'vat_amount_tiyin': r.vatAmountTiyin,
+        'discount_amount_tiyin': r.discountAmountTiyin,
+        'cash_amount_tiyin': r.cashAmountTiyin,
+        'card_amount_tiyin': r.cardAmountTiyin,
+        'qr_amount_tiyin': r.qrAmountTiyin,
+        'debt_amount_tiyin': r.debtAmountTiyin,
+        'is_return': r.isReturn,
+      };
+
   Future<int> _nextShiftNumber() async {
     final maxNumber = _db.shiftsTable.shiftNumber.max();
     final q = _db.selectOnly(_db.shiftsTable)
@@ -96,17 +133,15 @@ class LocalShiftService implements ShiftService {
         'user_id': r.userId,
         'opened_at': r.openedAt.toIso8601String(),
         'cash_start_tiyin': r.cashStartTiyin,
-        'expected_cash_tiyin': r.cashStartTiyin +
-            r.totalCashTiyin +
-            r.totalDepositsTiyin -
-            r.totalWithdrawalsTiyin -
-            r.totalReturnsTiyin,
+        'expected_cash_tiyin': ShiftRepository.expectedCashTiyin(r),
         'total_sales_tiyin': r.totalSalesTiyin,
         'total_cash_tiyin': r.totalCashTiyin,
         'total_card_tiyin': r.totalCardTiyin,
         'total_qr_tiyin': r.totalQrTiyin,
         'total_debt_tiyin': r.totalDebtTiyin,
         'total_returns_tiyin': r.totalReturnsTiyin,
+        'total_deposits_tiyin': r.totalDepositsTiyin,
+        'total_withdrawals_tiyin': r.totalWithdrawalsTiyin,
         'receipt_count': r.receiptCount,
         'return_count': r.returnCount,
       };
@@ -133,4 +168,13 @@ class DisabledShiftService implements ShiftService {
   @override
   Future<void> close(String shiftId, {int cashEndTiyin = 0}) async =>
       throw _error();
+
+  @override
+  Future<void> cashMove(String shiftId,
+          {required int amountTiyin, required bool deposit}) async =>
+      throw _error();
+
+  @override
+  Future<List<Map<String, dynamic>>> receipts(String shiftId) async =>
+      const [];
 }

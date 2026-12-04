@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../data/database.dart';
 import '../services/central_client.dart';
+import 'sync_transport.dart';
 
 /// Drains the local `sync_outbox` to central's `POST /api/sync/push` on a periodic tick.
 /// Marks synced rows with `synced_at` and records `last_error` + bumps `attempts` on failure.
@@ -23,13 +24,20 @@ import '../services/central_client.dart';
 /// prevent poison-pill rows from starving fresh entries. Real backoff schedule lands in
 /// P2.T2 (dedicated retry worker); this is the minimum viable version.
 class SyncWorker {
-  SyncWorker({required AppDatabase db, required CentralClient client, String? deviceId})
-      : _db = db,
-        _client = client,
+  /// Pass either [transport] (the app passes [ApiClientSyncTransport]) or a
+  /// [client], which is wrapped in a [CentralClientSyncTransport].
+  SyncWorker({
+    required AppDatabase db,
+    CentralClient? client,
+    SyncTransport? transport,
+    String? deviceId,
+  })  : assert(client != null || transport != null, 'client or transport required'),
+        _db = db,
+        _transport = transport ?? CentralClientSyncTransport(client!),
         _deviceId = deviceId ?? const Uuid().v4();
 
   final AppDatabase _db;
-  final CentralClient _client;
+  final SyncTransport _transport;
   final String _deviceId;
 
   /// Bounded concurrency — at most one drain in flight.
@@ -63,12 +71,11 @@ class SyncWorker {
       }).toList();
 
       try {
-        final resp = await _client.post<Map<String, dynamic>>('/api/sync/push', body: {
+        final body = await _transport.push({
           'device_id': _deviceId,
           'batch_id': batchId,
           'entries': entries,
         });
-        final body = resp.data ?? const {};
         final accepted = ((body['accepted'] as List?) ?? const [])
             .cast<String>()
             .toSet();

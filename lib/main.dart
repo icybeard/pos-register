@@ -28,6 +28,10 @@ import 'core/widgets/sync_status_chip.dart';
 import 'core/feature_flags.dart';
 import 'data/database.dart';
 import 'services/api_client.dart';
+import 'sync/sync_puller.dart';
+import 'sync/sync_scheduler.dart';
+import 'sync/sync_transport.dart';
+import 'sync/sync_worker.dart';
 import 'package:http/http.dart' as http;
 import 'services/auth/auth_session.dart';
 import 'services/auth/auth_token_store.dart';
@@ -40,6 +44,7 @@ import 'services/auth/standalone_store.dart';
 import 'services/auth/workstation_store.dart';
 import 'services/locale/locale_store.dart';
 import 'services/auth/bcrypt_pin_verifier.dart';
+import 'data/repositories/product_repository.dart';
 import 'services/products/product_catalog_service.dart';
 import 'services/sales/sales_service.dart';
 import 'services/sales/shift_service.dart';
@@ -254,6 +259,12 @@ class _PosAppState extends State<PosApp> {
   late final LocaleStore _localeStore;
   late final SyncStatusService _syncStatusService;
 
+  /// Pushes the outbox (shifts, receipts, stock movements, cash moves) to the
+  /// server and pulls catalog changes, every 30 s. Runs only once the register
+  /// knows its tenant and workstation; rebuilt if either changes.
+  SyncScheduler? _syncScheduler;
+  String? _syncKey;
+
   /// Current operator-selected UI locale. Defaults to `'ru'` (Kazakhstan
   /// retail-floor default); flipped to `'kk'` via the chrome bar locale
   /// chip and persisted across boots by [LocaleStore]. The async load in
@@ -266,6 +277,10 @@ class _PosAppState extends State<PosApp> {
   /// [_loadTenantId]) so we don't churn `OversellGuard` /
   /// `ManagerOverrideService` instances on every widget rebuild.
   SalesGuards _salesGuards = const SalesGuards.disabled();
+
+  /// The till's local product catalog for search and scan, filled by sync.
+  /// Null until the tenant is known.
+  ProductCatalogService? _salesCatalog;
 
   /// Cached tenant id loaded from the secure store after successful login, used
   /// to construct tenant-scoped repositories. Null while unauth'd or before
@@ -375,16 +390,44 @@ class _PosAppState extends State<PosApp> {
           // Rebuild the guards bundle once we know the tenant — happens
           // exactly once per login, not per widget rebuild.
           _salesGuards = _buildSalesGuards();
+          _salesCatalog = DriftProductCatalogService(ProductRepository(_db, tenantId: tenantId));
         });
+        unawaited(_restartSync());
       }
     } on Object {
       // Secure storage unavailable — accept the legacy path.
     }
   }
 
+  /// Start (or restart, after a tenant/workstation change) the periodic
+  /// push/pull. Uses the app's [ApiClient] so sync rides the same device
+  /// session as the cashier list and PIN login.
+  Future<void> _restartSync() async {
+    final tenantId = _activeTenantId;
+    final workstationId = _activeWorkstationId;
+    final key = tenantId == null || workstationId == null ? null : '$tenantId/$workstationId';
+    if (key == _syncKey) return;
+    _syncScheduler?.stop();
+    _syncScheduler = null;
+    _syncKey = key;
+    if (tenantId == null || workstationId == null) return;
+
+    final deviceId = await _deviceIdStore.getOrCreate();
+    if (!mounted || _syncKey != key) return;
+    final transport = ApiClientSyncTransport(_apiClient);
+    final scheduler = SyncScheduler(
+      worker: SyncWorker(db: _db, transport: transport, deviceId: deviceId),
+      puller: SyncPuller(db: _db, transport: transport, tenantId: tenantId),
+    );
+    _syncScheduler = scheduler;
+    scheduler.start();
+    unawaited(scheduler.runOnce());
+  }
+
 
   @override
   void dispose() {
+    _syncScheduler?.stop();
     _apiClient.dispose();
     super.dispose();
   }
@@ -484,6 +527,7 @@ class _PosAppState extends State<PosApp> {
           // Sales controller deps
           salesApiClientProvider.overrideWithValue(_apiClient),
           salesServiceProvider.overrideWithValue(salesService),
+          salesCatalogProvider.overrideWithValue(_salesCatalog),
         ],
         child: _PosBootHydrator(
           child: MaterialApp(
@@ -1060,7 +1104,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
   }
 
   Widget _buildPage(_PageId page) => switch (page) {
-    _PageId.pos      => PosScreen(shiftId: _currentShiftId, cashierId: widget.cashierId, role: widget.role),
+    _PageId.pos      => PosScreen(shiftId: _currentShiftId, cashierId: widget.cashierId, cashierName: widget.cashierName, role: widget.role),
     _PageId.shift    => ShiftScreen(api: widget.api, cashierId: widget.cashierId, cashierName: widget.cashierName, onShiftChanged: _loadShift, onOpenPos: () => setState(() => _currentPage = _PageId.pos)),
     _PageId.products => ProductsScreen(
       api: widget.api,

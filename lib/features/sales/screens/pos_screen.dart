@@ -10,6 +10,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
 import '../../../services/api_client.dart';
+import '../../../services/sales/shift_service.dart';
+import '../widgets/cash_move_dialog.dart';
+import '../widgets/text_prompt_dialog.dart';
 import '../../../services/sales/sales_service.dart';
 import '../controllers/sales_controller.dart';
 import '../models/cart_item.dart';
@@ -38,8 +41,12 @@ import 'shift_close_screen.dart';
 class PosScreen extends StatelessWidget {
   final String? shiftId;
   final String? cashierId;
+
+  /// Shown on the X-report, returns and shift close. Empty falls back to
+  /// "Кассир"; never pass the cashier id here.
+  final String? cashierName;
   final String role;
-  const PosScreen({super.key, this.shiftId, this.cashierId, this.role = 'cashier'});
+  const PosScreen({super.key, this.shiftId, this.cashierId, this.cashierName, this.role = 'cashier'});
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +76,8 @@ class PosScreen extends StatelessWidget {
         body: LayoutBuilder(builder: (context, c) {
           final isTablet = c.maxWidth < 1024;
           return isTablet
-              ? _TabletLayout(shiftId: shiftId, cashierId: cashierId, role: role)
-              : _MonoblocLayout(shiftId: shiftId, cashierId: cashierId, role: role);
+              ? _TabletLayout(shiftId: shiftId, cashierId: cashierId, cashierName: cashierName, role: role)
+              : _MonoblocLayout(shiftId: shiftId, cashierId: cashierId, cashierName: cashierName, role: role);
         }),
       ),
     );
@@ -85,13 +92,14 @@ class _MonoblocLayout extends StatelessWidget {
   final String? shiftId;
   final String? cashierId;
   final String role;
-  const _MonoblocLayout({this.shiftId, this.cashierId, required this.role});
+  final String? cashierName;
+  const _MonoblocLayout({this.shiftId, this.cashierId, this.cashierName, required this.role});
 
   @override
   Widget build(BuildContext context) {
     return Row(children: [
       Expanded(child: _CartPane(shiftId: shiftId, cashierId: cashierId, role: role)),
-      _CartActionPanel(shiftId: shiftId, cashierId: cashierId, role: role),
+      _CartActionPanel(shiftId: shiftId, cashierId: cashierId, cashierName: cashierName, role: role),
     ]);
   }
 }
@@ -100,13 +108,14 @@ class _TabletLayout extends StatelessWidget {
   final String? shiftId;
   final String? cashierId;
   final String role;
-  const _TabletLayout({this.shiftId, this.cashierId, required this.role});
+  final String? cashierName;
+  const _TabletLayout({this.shiftId, this.cashierId, this.cashierName, required this.role});
 
   @override
   Widget build(BuildContext context) {
     return Column(children: [
       Expanded(child: _CartPane(shiftId: shiftId, cashierId: cashierId, role: role)),
-      _TabletActionStrip(shiftId: shiftId, cashierId: cashierId, role: role),
+      _TabletActionStrip(shiftId: shiftId, cashierId: cashierId, cashierName: cashierName, role: role),
     ]);
   }
 }
@@ -462,7 +471,13 @@ class _CartActionPanel extends ConsumerWidget {
   final String? shiftId;
   final String? cashierId;
   final String role;
-  const _CartActionPanel({this.shiftId, this.cashierId, required this.role});
+  final String? cashierName;
+  const _CartActionPanel({this.shiftId, this.cashierId, this.cashierName, required this.role});
+
+  String get _cashierLabel {
+    final name = cashierName?.trim() ?? '';
+    return name.isEmpty ? 'Кассир' : name;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -538,9 +553,8 @@ class _CartActionPanel extends ConsumerWidget {
             ? null
             : () => XReportSheet.show(
                   context,
-                  api: context.read<ApiClient>(),
                   shiftId: shiftId!,
-                  cashierName: cashierId ?? 'Кассир',
+                  cashierName: _cashierLabel,
                 ),
       ),
       ActionTile(label: l.posActionReportZ, onTap: shiftId == null ? null : () => _openShiftClose(context)),
@@ -589,8 +603,16 @@ class _CartActionPanel extends ConsumerWidget {
       );
       return;
     }
-    final result = await Navigator.push<Map<String, dynamic>>(
-      context,
+    // Capture everything the sale needs before the payment screen opens.
+    // When it closes the till can relayout (the window width briefly crosses
+    // the tablet breakpoint), which rebuilds this panel and unmounts
+    // [context]. The old `!context.mounted` check then dropped the paid sale
+    // without a word: no receipt, cart left full.
+    final navigator = Navigator.of(context);
+    final sales = ref.read(salesControllerProvider.notifier);
+    final guards = context.read<SalesGuards>();
+    final currentShiftId = shiftId!;
+    final result = await navigator.push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (_) => PaymentScreen(
           totalTiyin: state.total,
@@ -601,17 +623,16 @@ class _CartActionPanel extends ConsumerWidget {
         ),
       ),
     );
-    if (result == null || !context.mounted) return;
+    if (result == null) return;
 
     String? overrideUserId;
-    final guards = context.read<SalesGuards>();
     if (guards.isWired) {
       final lines = _cartToSalesLines(state.items);
       final shortages = await guards.guard!.check(lines);
       if (shortages.isNotEmpty) {
-        if (!context.mounted) return;
+        if (!navigator.mounted) return;
         final manager = await ManagerOverrideDialog.show(
-          context,
+          navigator.context,
           service: guards.overrideService!,
           subtitle: _subtitleFor(shortages),
         );
@@ -620,9 +641,8 @@ class _CartActionPanel extends ConsumerWidget {
       }
     }
 
-    if (!context.mounted) return;
-    await ref.read(salesControllerProvider.notifier).completeSale(
-          shiftId: shiftId!,
+    await sales.completeSale(
+          shiftId: currentShiftId,
           cashierId: cashierId ?? '',
           paymentType: result['method'] as String? ?? 'cash',
           cashAmount: result['cash'] as int? ?? 0,
@@ -659,32 +679,22 @@ class _CartActionPanel extends ConsumerWidget {
     return 'Продажа ниже остатка: $parts';
   }
 
-  void _openDiscountDialog(BuildContext context, WidgetRef ref, SalesState state) {
-    final controller = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text('Скидка на чек', style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(suffixText: '₸', hintText: '0'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
-          ElevatedButton(
-            onPressed: () {
-              final tenge = double.tryParse(controller.text) ?? 0;
-              ref.read(salesControllerProvider.notifier).applyDiscount((tenge * 100).round());
-              Navigator.pop(ctx);
-            },
-            child: const Text('Применить'),
-          ),
-        ],
+  Future<void> _openDiscountDialog(BuildContext context, WidgetRef ref, SalesState state) async {
+    final text = await TextPromptDialog.show(
+      context,
+      title: 'Скидка на чек',
+      submitLabel: 'Применить',
+      fieldBuilder: (_, controller, submit) => TextField(
+        controller: controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(suffixText: '₸', hintText: '0'),
+        onSubmitted: (_) => submit(),
       ),
-    ).whenComplete(controller.dispose);
+    );
+    if (text == null) return;
+    final tenge = double.tryParse(text.replaceAll(',', '.')) ?? 0;
+    ref.read(salesControllerProvider.notifier).applyDiscount((tenge * 100).round());
   }
 
   void _showParked(BuildContext context, WidgetRef ref, SalesState state) {
@@ -719,33 +729,26 @@ class _CartActionPanel extends ConsumerWidget {
     );
   }
 
-  void _openSearch(BuildContext context, WidgetRef ref) {
-    final controller = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text('Поиск товара', style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome)),
-        content: SizedBox(
-          width: 320,
-          child: HifiSearchField(
-            controller: controller,
-            hint: 'Название / SKU / штрих-код',
-            autofocus: true,
-            onSubmitted: (v) {
-              ref.read(salesControllerProvider.notifier).searchProduct(v);
-              Navigator.pop(ctx);
-            },
-          ),
-        ),
+  Future<void> _openSearch(BuildContext context, WidgetRef ref) async {
+    final query = await TextPromptDialog.show(
+      context,
+      title: 'Поиск товара',
+      width: 320,
+      fieldBuilder: (_, controller, submit) => HifiSearchField(
+        controller: controller,
+        hint: 'Название / SKU / штрих-код',
+        autofocus: true,
+        onSubmitted: (_) => submit(),
       ),
-    ).whenComplete(controller.dispose);
+    );
+    if (query == null || query.trim().isEmpty) return;
+    await ref.read(salesControllerProvider.notifier).searchProduct(query);
   }
 
   void _openReturns(BuildContext context) {
     final api = context.read<ApiClient>();
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ReturnsScreen(api: api, cashierName: cashierId ?? 'Кассир'),
+      builder: (_) => ReturnsScreen(api: api, cashierName: _cashierLabel),
     ));
   }
 
@@ -760,79 +763,37 @@ class _CartActionPanel extends ConsumerWidget {
     if (shiftId == null) return;
     final api = context.read<ApiClient>();
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ShiftCloseScreen(api: api, shiftId: shiftId!, cashierName: cashierId ?? 'Кассир'),
+      builder: (_) => ShiftCloseScreen(api: api, shiftId: shiftId!, cashierName: _cashierLabel),
     ));
   }
 
   Future<void> _cashMove(BuildContext context, {required bool deposit}) async {
     if (shiftId == null) return;
-    final api = context.read<ApiClient>();
-    final ctrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    final tenge = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text(
-          deposit ? 'Внесение в кассу' : 'Изъятие из кассы',
-          style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome),
-        ),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            controller: ctrl,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Сумма',
-              suffixText: '₸',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: noteCtrl,
-            decoration: const InputDecoration(labelText: 'Комментарий (необязательно)'),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, double.tryParse(ctrl.text)),
-            style: FilledButton.styleFrom(backgroundColor: Hifi.chrome),
-            child: Text(deposit ? 'Внести' : 'Изъять'),
-          ),
-        ],
-      ),
-    );
-    // Both controllers must be disposed regardless of dialog outcome.
-    // Doing it after the API call (rather than via .whenComplete on the
-    // dialog future) keeps `noteCtrl.text` readable for the api call
-    // below — but in this method noteCtrl isn't currently sent, so
-    // disposing immediately on close is fine. Using try/finally below.
+    final shifts = context.read<ShiftService>();
+    final tiyin = await CashMoveDialog.show(context, deposit: deposit);
+    if (tiyin == null || !context.mounted) return;
     try {
-      if (tenge == null || tenge <= 0 || !context.mounted) return;
-      final tiyin = (tenge * 100).round();
-      try {
-        if (deposit) {
-          await api.shiftDeposit(shiftId!, tiyin);
-        } else {
-          await api.shiftWithdraw(shiftId!, tiyin);
-        }
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-            '${deposit ? "Внесено" : "Изъято"}: ${Money.formatTenge(tiyin)}',
-          ),
-          backgroundColor: PosColors.of(context).successFg,
-        ));
-      } on Exception catch (e) {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка: $e'), backgroundColor: PosColors.of(context).errorFg),
-        );
-      }
-    } finally {
-      ctrl.dispose();
-      noteCtrl.dispose();
+      // Recorded in the register's own database and synced to the server
+      // with the shift, like sales (offline-first).
+      await shifts.cashMove(shiftId!, amountTiyin: tiyin, deposit: deposit);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${deposit ? "Внесено" : "Изъято"}: ${Money.formatTenge(tiyin)}'),
+        backgroundColor: PosColors.of(context).successFg,
+      ));
+    } on StateError catch (e) {
+      if (!context.mounted) return;
+      final text = e.message.contains('exceeds')
+          ? 'Сумма больше, чем наличных в кассе'
+          : 'Ошибка: ${e.message}';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(text), backgroundColor: PosColors.of(context).errorFg),
+      );
+    } on Object catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ошибка: $e'), backgroundColor: PosColors.of(context).errorFg),
+      );
     }
   }
 
@@ -849,14 +810,15 @@ class _TabletActionStrip extends ConsumerWidget {
   final String? shiftId;
   final String? cashierId;
   final String role;
-  const _TabletActionStrip({this.shiftId, this.cashierId, required this.role});
+  final String? cashierName;
+  const _TabletActionStrip({this.shiftId, this.cashierId, this.cashierName, required this.role});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(salesControllerProvider);
     final sales = ref.read(salesControllerProvider.notifier);
     final disabled = state.items.isEmpty;
-    final panel = _CartActionPanel(shiftId: shiftId, cashierId: cashierId, role: role);
+    final panel = _CartActionPanel(shiftId: shiftId, cashierId: cashierId, cashierName: cashierName, role: role);
     // All tiles, as on the wide layout: dropping the tail used to hide the
     // X / Z reports, cash in / out and settings on a 1024×768 register.
     final tiles = panel._buildTiles(context, ref, state);
