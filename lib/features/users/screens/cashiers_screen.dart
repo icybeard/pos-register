@@ -1,3 +1,4 @@
+import 'package:pos_system/core/utils/json_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import '../../../core/l10n/app_localizations.dart';
@@ -45,8 +46,8 @@ class _CashiersScreenState extends State<CashiersScreen> {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final pos = PosColors.of(context);
-    final owners = _cashiers.where((c) => c['Role'] == 'owner').length;
-    final admins = _cashiers.where((c) => c['Role'] == 'admin' || c['Role'] == 'senior_cashier').length;
+    final owners = _cashiers.where((c) => jsonString(c, 'role') == 'owner').length;
+    final admins = _cashiers.where((c) => jsonString(c, 'role') == 'admin' || jsonString(c, 'role') == 'senior_cashier').length;
 
     return Scaffold(
       body: _loading
@@ -301,8 +302,8 @@ class _CashierRow extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final pos = PosColors.of(context);
-    final role = cashier['Role'] as String? ?? 'cashier';
-    final name = cashier['Name'] as String? ?? '';
+    final role = jsonString(cashier, 'role', 'cashier');
+    final name = jsonString(cashier, 'name', '');
     final isOwner = role == 'owner';
 
     Color avatarColor;
@@ -422,7 +423,7 @@ class _CashierRow extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final pinC = TextEditingController();
     final confirmC = TextEditingController();
-    final cashierId = cashier['ID'] as String? ?? '';
+    final cashierId = jsonString(cashier, 'id', '');
     bool submitting = false;
 
     showDialog<void>(
@@ -432,7 +433,7 @@ class _CashierRow extends StatelessWidget {
           title: Text(l.cashiersResetPin, style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(
-              cashier['Name'] as String? ?? '',
+              jsonString(cashier, 'name', ''),
               style: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600, color: AppTheme.primary),
             ),
             const SizedBox(height: 16),
@@ -500,9 +501,9 @@ class _CashierRow extends StatelessWidget {
 
   void _showEditCashierDialog(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final cashierId = cashier['ID'] as String? ?? '';
-    final nameC = TextEditingController(text: cashier['Name'] as String? ?? '');
-    String role = cashier['Role'] as String? ?? 'cashier';
+    final cashierId = jsonString(cashier, 'id', '');
+    final nameC = TextEditingController(text: jsonString(cashier, 'name', ''));
+    String role = jsonString(cashier, 'role', 'cashier');
     bool submitting = false;
 
     showDialog<void>(
@@ -556,8 +557,8 @@ class _CashierRow extends StatelessWidget {
   void _showDeactivateDialog(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final pos = PosColors.of(context);
-    final cashierId = cashier['ID'] as String? ?? '';
-    final name = cashier['Name'] as String? ?? '';
+    final cashierId = jsonString(cashier, 'id', '');
+    final name = jsonString(cashier, 'name', '');
 
     showDialog<void>(
       context: context,

@@ -28,6 +28,10 @@ import 'core/widgets/sync_status_chip.dart';
 import 'core/feature_flags.dart';
 import 'data/database.dart';
 import 'services/api_client.dart';
+import 'sync/sync_puller.dart';
+import 'sync/sync_scheduler.dart';
+import 'sync/sync_transport.dart';
+import 'sync/sync_worker.dart';
 import 'package:http/http.dart' as http;
 import 'services/auth/auth_session.dart';
 import 'services/auth/auth_token_store.dart';
@@ -40,8 +44,10 @@ import 'services/auth/standalone_store.dart';
 import 'services/auth/workstation_store.dart';
 import 'services/locale/locale_store.dart';
 import 'services/auth/bcrypt_pin_verifier.dart';
+import 'data/repositories/product_repository.dart';
 import 'services/products/product_catalog_service.dart';
 import 'services/sales/sales_service.dart';
+import 'services/sales/shift_service.dart';
 import 'services/sync/sync_status_service.dart';
 import 'services/override/manager_override_service.dart';
 import 'services/override/oversell_guard.dart';
@@ -244,12 +250,20 @@ class _PosAppState extends State<PosApp> {
   /// calls (cashier list, cashier-login) work across cashier-logout boundaries.
   late final AuthTokenStore _deviceTokenStore;
   late final WorkstationStore _workstationStore;
+  String? _activeStoreId;
+  bool _tenantReloadQueued = false;
   late final DeviceIdStore _deviceIdStore;
   late final LockoutStore _lockoutStore;
   late final StandaloneStore _standaloneStore;
   late final LocalAuthService _localAuthService;
   late final LocaleStore _localeStore;
   late final SyncStatusService _syncStatusService;
+
+  /// Pushes the outbox (shifts, receipts, stock movements, cash moves) to the
+  /// server and pulls catalog changes, every 30 s. Runs only once the register
+  /// knows its tenant and workstation; rebuilt if either changes.
+  SyncScheduler? _syncScheduler;
+  String? _syncKey;
 
   /// Current operator-selected UI locale. Defaults to `'ru'` (Kazakhstan
   /// retail-floor default); flipped to `'kk'` via the chrome bar locale
@@ -263,6 +277,10 @@ class _PosAppState extends State<PosApp> {
   /// [_loadTenantId]) so we don't churn `OversellGuard` /
   /// `ManagerOverrideService` instances on every widget rebuild.
   SalesGuards _salesGuards = const SalesGuards.disabled();
+
+  /// The till's local product catalog for search and scan, filled by sync.
+  /// Null until the tenant is known.
+  ProductCatalogService? _salesCatalog;
 
   /// Cached tenant id loaded from the secure store after successful login, used
   /// to construct tenant-scoped repositories. Null while unauth'd or before
@@ -354,26 +372,62 @@ class _PosAppState extends State<PosApp> {
   /// Best-effort load of the saved tenant + workstation ids. No-ops silently
   /// if the user hasn't logged in yet — the factories fall back to the legacy
   /// HTTP path when these are null, so this isn't blocking app boot.
-  Future<void> _loadTenantId() async {
+  Future<void> _loadTenantId([WorkstationInfo? known]) async {
     try {
-      final tokens = await _tokenStore.load();
-      if (tokens != null && mounted) {
+      final tokens = await _tokenStore.load().catchError((Object _) => null);
+      // A cashier's PIN-login tokens carry no workstation id; the register's
+      // own activation record does. Without it sales and shifts stay
+      // disabled for every cashier session.
+      final ws = known ??
+          await _workstationStore.load().catchError((Object _) => null);
+      final tenantId = tokens?.tenantId ?? ws?.tenantId;
+      final workstationId = tokens?.workstationId ?? ws?.workstationId;
+      if (tenantId != null && mounted) {
         setState(() {
-          _activeTenantId = tokens.tenantId;
-          _activeWorkstationId = tokens.workstationId;
+          _activeTenantId = tenantId;
+          _activeWorkstationId = workstationId;
+          _activeStoreId = ws?.storeId;
           // Rebuild the guards bundle once we know the tenant — happens
           // exactly once per login, not per widget rebuild.
           _salesGuards = _buildSalesGuards();
+          _salesCatalog = DriftProductCatalogService(ProductRepository(_db, tenantId: tenantId));
         });
+        unawaited(_restartSync());
       }
     } on Object {
       // Secure storage unavailable — accept the legacy path.
     }
   }
 
+  /// Start (or restart, after a tenant/workstation change) the periodic
+  /// push/pull. Uses the app's [ApiClient] so sync rides the same device
+  /// session as the cashier list and PIN login.
+  Future<void> _restartSync() async {
+    final tenantId = _activeTenantId;
+    final workstationId = _activeWorkstationId;
+    final key = tenantId == null || workstationId == null ? null : '$tenantId/$workstationId';
+    if (key == _syncKey) return;
+    _syncScheduler?.stop();
+    _syncScheduler = null;
+    _syncKey = key;
+    if (tenantId == null || workstationId == null) return;
+
+    final deviceId = await _deviceIdStore.getOrCreate();
+    if (!mounted || _syncKey != key) return;
+    final transport = ApiClientSyncTransport(_apiClient);
+    final scheduler = SyncScheduler(
+      worker: SyncWorker(db: _db, transport: transport, deviceId: deviceId),
+      puller: SyncPuller(db: _db, transport: transport, tenantId: tenantId),
+    );
+    _syncScheduler = scheduler;
+    scheduler.start();
+    unawaited(scheduler.runOnce());
+  }
+
 
   @override
   void dispose() {
+    _syncScheduler?.stop();
     _apiClient.dispose();
     super.dispose();
   }
@@ -419,9 +473,22 @@ class _PosAppState extends State<PosApp> {
                 workstationId: _activeWorkstationId!,
               );
 
+    // Shifts open and close in the local drift DB (the central API has no
+    // shift open/close routes); disabled until the register is activated.
+    final ShiftService shiftService =
+        (_activeTenantId == null || _activeWorkstationId == null)
+            ? const DisabledShiftService()
+            : LocalShiftService(
+                _db,
+                tenantId: _activeTenantId!,
+                workstationId: _activeWorkstationId!,
+                storeId: _activeStoreId,
+              );
+
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: _apiClient),
+        Provider<ShiftService>.value(value: shiftService),
         // Real bundle when drift-sales + register activation are both in
         // place; disabled-default otherwise. The instance lives in state
         // (built once at boot, refreshed when tenant id loads from secure
@@ -460,6 +527,7 @@ class _PosAppState extends State<PosApp> {
           // Sales controller deps
           salesApiClientProvider.overrideWithValue(_apiClient),
           salesServiceProvider.overrideWithValue(salesService),
+          salesCatalogProvider.overrideWithValue(_salesCatalog),
         ],
         child: _PosBootHydrator(
           child: MaterialApp(
@@ -514,6 +582,18 @@ class _PosAppState extends State<PosApp> {
                     body: Center(child: CircularProgressIndicator()));
               }
               if (state is AuthAuthenticated) {
+                // Activated and signed in during this run: pick up the
+                // tenant / workstation now, not only at the next boot.
+                if (_activeWorkstationId == null && !_tenantReloadQueued) {
+                  _tenantReloadQueued = true;
+                  final known = ref
+                      .read(authControllerProvider.notifier)
+                      .activeWorkstation;
+                  WidgetsBinding.instance.addPostFrameCallback((_) async {
+                    await _loadTenantId(known);
+                    _tenantReloadQueued = false;
+                  });
+                }
                 return _MainShell(
                   api: _apiClient,
                   db: _db,
@@ -802,8 +882,10 @@ class _MainShellState extends ConsumerState<_MainShell> {
 
   Future<void> _loadShift() async {
     try {
-      final resp = await widget.api.getCurrentShift(widget.cashierId);
-      if (mounted) setState(() => _currentShiftId = resp['ID'] as String?);
+      final shift = await context.read<ShiftService>().current(widget.cashierId);
+      if (mounted) {
+        setState(() => _currentShiftId = shift?['shift_id'] as String?);
+      }
     } on Exception catch (_) {
       // non-critical
     }
@@ -1022,8 +1104,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
   }
 
   Widget _buildPage(_PageId page) => switch (page) {
-    _PageId.pos      => PosScreen(shiftId: _currentShiftId, cashierId: widget.cashierId, role: widget.role),
-    _PageId.shift    => ShiftScreen(api: widget.api, cashierId: widget.cashierId, cashierName: widget.cashierName, onShiftChanged: _loadShift),
+    _PageId.pos      => PosScreen(shiftId: _currentShiftId, cashierId: widget.cashierId, cashierName: widget.cashierName, role: widget.role),
+    _PageId.shift    => ShiftScreen(api: widget.api, cashierId: widget.cashierId, cashierName: widget.cashierName, onShiftChanged: _loadShift, onOpenPos: () => setState(() => _currentPage = _PageId.pos)),
     _PageId.products => ProductsScreen(
       api: widget.api,
       // T4.4c: factory picks drift vs. legacy HTTP based on FeatureFlags.

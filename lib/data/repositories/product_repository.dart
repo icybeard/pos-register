@@ -46,6 +46,22 @@ class ProductRepository {
     return q.getSingleOrNull();
   }
 
+  /// Cashier search: active products whose name (ru or kz), barcode, NTIN or
+  /// XTIN contains [query], case-insensitive, name-ascending, at most [limit].
+  ///
+  /// Matched in Dart, not SQL: SQLite's `lower()` and `LIKE` fold only ASCII,
+  /// so "хлеб" would miss "Хлеб". A store catalog is small enough to scan.
+  Future<List<ProductRow>> search(String query, {int limit = 20}) async {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty || limit <= 0) return const [];
+    bool hit(String? v) => v != null && v.toLowerCase().contains(needle);
+    final rows = await _buildBaseQuery().get();
+    return rows
+        .where((r) => hit(r.name) || hit(r.nameKz) || hit(r.barcodeGtin) || hit(r.ntin) || hit(r.xtin))
+        .take(limit)
+        .toList();
+  }
+
   Future<String> create({
     String? id,
     String? storeId,

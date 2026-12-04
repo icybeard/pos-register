@@ -357,14 +357,30 @@ class ActionGridPanel extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       child: Column(children: [
         Expanded(
-          child: GridView.count(
-            crossAxisCount: 2,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.55,
-            physics: const NeverScrollableScrollPhysics(),
-            children: tiles,
-          ),
+          // Every tile must stay reachable: on a short window the tiles get
+          // shorter instead of sliding under the Отмена / Скидка row, and
+          // below a usable height the grid scrolls.
+          child: LayoutBuilder(builder: (context, c) {
+            const spacing = 8.0;
+            const minTileHeight = 44.0;
+            final rows = (tiles.length / 2).ceil();
+            final tileWidth = (c.maxWidth - spacing) / 2;
+            final fitHeight = rows == 0
+                ? tileWidth / 1.55
+                : (c.maxHeight - spacing * (rows - 1)) / rows;
+            final tileHeight =
+                fitHeight.clamp(minTileHeight, tileWidth / 1.55).toDouble();
+            return GridView.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: spacing,
+              crossAxisSpacing: spacing,
+              childAspectRatio: tileWidth / tileHeight,
+              physics: fitHeight < minTileHeight
+                  ? const ClampingScrollPhysics()
+                  : const NeverScrollableScrollPhysics(),
+              children: tiles,
+            );
+          }),
         ),
         if (voidTile != null || discountTile != null) ...[
           const SizedBox(height: 8),

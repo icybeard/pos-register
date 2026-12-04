@@ -1,3 +1,4 @@
+import 'package:pos_system/core/utils/json_field.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -664,7 +665,9 @@ class AuthController extends Notifier<AuthState> {
         tenantId: ws.tenantId,
         login: login,
         pin: pin,
-        deviceId: ws.workstationId,
+        // The device token carries the hardware device id (`did`), not the
+        // workstation id; the server rejects a mismatch.
+        deviceId: await _deviceIdStore.getOrCreate(),
       );
       final token = resp['access_token'] as String?;
       if (token == null || token.isEmpty) {
@@ -943,8 +946,10 @@ class AuthController extends Notifier<AuthState> {
       }
       final map = <String, String>{};
       for (final s in shifts) {
-        final cashierId = s['CashierID'] as String? ?? '';
-        final openedAt = s['OpenedAt'] as String? ?? '';
+        final row = s as Map<String, dynamic>;
+        final cashierId =
+            jsonString(row, 'user_id', jsonString(row, 'cashier_id'));
+        final openedAt = jsonString(row, 'opened_at');
         if (cashierId.isNotEmpty) {
           map[cashierId] = openedAt;
         }
@@ -953,6 +958,16 @@ class AuthController extends Notifier<AuthState> {
     } on Exception catch (_) {
       _openShifts = {};
     }
+  }
+
+  Map<String, dynamic>? _selectedCashier(AuthInitial current) {
+    final name = current.selectedCashierName;
+    if (current.cashiers.isEmpty) return null;
+    if (name == null) return current.cashiers.first;
+    for (final c in current.cashiers) {
+      if (jsonString(c, 'name') == name) return c;
+    }
+    return null;
   }
 
   void selectCashierProfile(String cashierName) {
@@ -1013,7 +1028,7 @@ class AuthController extends Notifier<AuthState> {
       final standalone = _standaloneInfo!;
       final selectedName = current.selectedCashierName ??
           ((current.cashiers.isNotEmpty)
-              ? (current.cashiers.first['Name'] as String? ?? '')
+              ? jsonString(current.cashiers.first, 'name')
               : '');
       final row = await _localAuth?.verifyPinByName(
         tenantId: standalone.tenantId,
@@ -1056,12 +1071,27 @@ class AuthController extends Notifier<AuthState> {
         throw ApiException(
             401, 'Касса не подключена к платформе. Используйте код подключения.');
       }
-      final selectedLogin = current.selectedCashierName ?? '';
+      // The tiles are keyed by display name; the server wants the login.
+      // With nothing picked yet the first tile counts as selected.
+      final selected = _selectedCashier(current);
+      final selectedName = selected == null
+          ? (current.selectedCashierName ?? '')
+          : jsonString(selected, 'name');
+      final selectedLogin = selected == null
+          ? selectedName
+          : jsonString(selected, 'login', selectedName);
       final response = await _api.cashierLogin(
         tenantId: tenantId,
         login: selectedLogin,
         pin: pin,
+        deviceId: await _deviceIdStore.getOrCreate(),
       );
+      try {
+        await _api.session?.useUserSession(AuthTokens.fromJson(response));
+      } on Object catch (_) {
+        // Non-fatal, same as the owner-login path: the in-memory token is
+        // still used and persistence retries on the next refresh.
+      }
       final cashier = (response['user'] as Map<String, dynamic>?) ?? response;
 
       _totalFailedAttempts = 0;
@@ -1070,9 +1100,9 @@ class AuthController extends Notifier<AuthState> {
       _clearPersistedLockout();
 
       state = AuthAuthenticated(
-        cashierId: cashier['ID'] as String? ?? '',
-        cashierName: cashier['Name'] as String? ?? '',
-        role: cashier['Role'] as String? ?? 'cashier',
+        cashierId: jsonString(cashier, 'user_id', jsonString(cashier, 'id')),
+        cashierName: jsonString(cashier, 'name', selectedName),
+        role: jsonString(cashier, 'role', 'cashier'),
       );
     } on ApiException catch (e) {
       _totalFailedAttempts++;

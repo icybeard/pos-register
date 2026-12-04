@@ -8,6 +8,7 @@ import 'package:pos_system/data/database.dart';
 import 'package:pos_system/data/repositories/settings_repository.dart';
 import 'package:pos_system/services/auth/auth_token_store.dart';
 import 'package:pos_system/services/central_client.dart';
+import 'package:pos_system/sync/sync_transport.dart';
 import 'package:pos_system/sync/sync_worker.dart';
 
 void main() {
@@ -38,6 +39,37 @@ void main() {
 
   tearDown(() async {
     await db.close();
+  });
+
+  group('with a SyncTransport (how the app wires it)', () {
+    test('pushes device_id, batch_id and entries and marks accepted rows synced',
+        () async {
+      await settings.upsert('k1', 'v1');
+      final transport = _RecordingTransport();
+      final w = SyncWorker(db: db, transport: transport, deviceId: 'dev-9');
+
+      final r = await w.drainOnce();
+
+      expect(r.pushed, 1);
+      expect(transport.pushed.single['device_id'], 'dev-9');
+      expect(transport.pushed.single['batch_id'], isA<String>());
+      final entries = (transport.pushed.single['entries'] as List).cast<Map<String, dynamic>>();
+      expect(entries.single['table'], 'settings');
+      final left = await (db.select(db.syncOutboxTable)..where((t) => t.syncedAt.isNull())).get();
+      expect(left, isEmpty);
+    });
+
+    test('a transport error keeps rows pending and counts an attempt', () async {
+      await settings.upsert('k1', 'v1');
+      final w = SyncWorker(db: db, transport: _RecordingTransport(fail: true), deviceId: 'dev-9');
+
+      final r = await w.drainOnce();
+
+      expect(r.pending, 1);
+      final row = await db.select(db.syncOutboxTable).getSingle();
+      expect(row.syncedAt, isNull);
+      expect(row.attempts, 1);
+    });
   });
 
   test('drainOnce is a no-op on an empty outbox', () async {
@@ -219,4 +251,23 @@ class _StubAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _RecordingTransport implements SyncTransport {
+  _RecordingTransport({this.fail = false});
+
+  final bool fail;
+  final pushed = <Map<String, dynamic>>[];
+
+  @override
+  Future<Map<String, dynamic>> push(Map<String, dynamic> body) async {
+    if (fail) throw Exception('offline');
+    pushed.add(body);
+    final uuids = [for (final e in body['entries'] as List) (e as Map<String, dynamic>)['uuid']];
+    return {'accepted': uuids, 'rejected': <Object>[]};
+  }
+
+  @override
+  Future<Map<String, dynamic>> pull(Map<String, dynamic> query) async =>
+      {'entries': <Object>[], 'next_cursor': null, 'has_more': false};
 }

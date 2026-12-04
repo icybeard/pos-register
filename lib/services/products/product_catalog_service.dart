@@ -53,6 +53,10 @@ abstract interface class ProductCatalogService {
   /// Returns inactive products too, so the cashier UI can surface "this item is
   /// inactive" rather than "not found" — same contract as `ProductRepository`.
   Future<ProductCatalogEntry?> findByBarcode(String barcode);
+
+  /// Cashier search by name (ru/kz), barcode, NTIN or XTIN. Active products
+  /// only, name-ascending, at most [limit]. Empty query → empty list.
+  Future<List<ProductCatalogEntry>> search(String query, {int limit = 20});
 }
 
 /// Drift-backed implementation. Reads stay local and are reactive (the screen
@@ -73,6 +77,12 @@ class DriftProductCatalogService implements ProductCatalogService {
   Future<ProductCatalogEntry?> findByBarcode(String barcode) async {
     final row = await _repo.findByBarcode(barcode);
     return row == null ? null : _fromRow(row);
+  }
+
+  @override
+  Future<List<ProductCatalogEntry>> search(String query, {int limit = 20}) async {
+    final rows = await _repo.search(query, limit: limit);
+    return rows.map(_fromRow).toList();
   }
 
   static ProductCatalogEntry _fromRow(ProductRow r) => ProductCatalogEntry(
@@ -128,6 +138,14 @@ class LegacyApiProductCatalogService implements ProductCatalogService {
       // Network or 404 — treat as miss. Caller decides what to render.
       return null;
     }
+  }
+
+  @override
+  Future<List<ProductCatalogEntry>> search(String query, {int limit = 20}) async {
+    if (query.trim().isEmpty) return const [];
+    final resp = await _api.searchProducts(query, limit: limit);
+    final raw = (resp['products'] as List?) ?? const [];
+    return raw.cast<Map<String, dynamic>>().map(_fromLegacyRow).where((e) => e.isActive).toList();
   }
 
   static ProductCatalogEntry _fromLegacyRow(Map<String, dynamic> r) => ProductCatalogEntry(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/api_client.dart';
+import '../../../services/products/product_catalog_service.dart';
 import '../../../services/sales/sales_service.dart';
 import '../models/cart_item.dart';
 
@@ -268,16 +269,19 @@ class SalesState {
 // gave us before.
 
 class SalesController extends Notifier<SalesState> {
-  late final ApiClient _api;
-  late final SalesService? _salesService;
+  // Read the seams when used, not once in build(): main.dart swaps the
+  // values after the register is activated and the tenant is known, and a
+  // controller built before that (the POS screen renders first) must not keep
+  // the "sales disabled" service or miss the local catalog.
+  ApiClient get _api => ref.read(salesApiClientProvider);
+  SalesService? get _salesService => ref.read(salesServiceProvider);
+  ProductCatalogService? get _catalog => ref.read(salesCatalogProvider);
 
   @override
   SalesState build() {
     // ProviderScope.overrides supplies these in main.dart; tests can override
     // with mocks via container.overrides. The provider definitions below are
     // the dependency seam.
-    _api = ref.read(salesApiClientProvider);
-    _salesService = ref.read(salesServiceProvider);
     return const SalesState();
   }
 
@@ -450,8 +454,14 @@ class SalesController extends Notifier<SalesState> {
 
     state = state.copyWith(searchStatus: const Searching(), clearNkt: true, lastQuery: query);
     try {
-      final response = await _api.searchProducts(query);
-      final products = (response['products'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      final catalog = _catalog;
+      final List<Map<String, dynamic>> products;
+      if (catalog != null) {
+        products = (await catalog.search(query)).map(_resultRow).toList();
+      } else {
+        final response = await _api.searchProducts(query);
+        products = (response['products'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      }
       state = state.copyWith(searchResults: products, searchStatus: const SearchIdle());
 
       // If no local results and query looks like a barcode → auto-search NKT
@@ -478,7 +488,77 @@ class SalesController extends Notifier<SalesState> {
     }
   }
 
+  /// Scanner path against the register's own catalog (pulled by sync).
+  Future<void> _scanLocal(ProductCatalogService catalog, String barcode) async {
+    final ProductCatalogEntry? entry;
+    try {
+      entry = await catalog.findByBarcode(barcode);
+    } on Object catch (e) {
+      assert(() {
+        debugPrint('[SalesController] local scan error: $e');
+        return true;
+      }());
+      state = state.copyWith(searchStatus: const SearchIdle(), error: 'Ошибка сканирования');
+      return;
+    }
+    if (entry == null) {
+      await _nktFallback(barcode);
+      return;
+    }
+    if (!entry.isActive) {
+      state = state.copyWith(searchStatus: const SearchIdle(), error: 'Товар снят с продажи: ${entry.name}');
+      return;
+    }
+    addToCart(CartItem(
+      productId: entry.id,
+      name: entry.name,
+      ntin: entry.ntin,
+      unit: entry.saleUnit,
+      basePrice: entry.salePriceTiyin,
+      isWeighted: entry.isWeighted,
+      vatRate: entry.vatRate,
+    ));
+  }
+
+  /// Unknown barcode: look it up in the national catalogue (NKT).
+  Future<void> _nktFallback(String barcode) async {
+    state = state.copyWith(searchStatus: const NktSearching(), nktQuery: barcode);
+    try {
+      final nktResp = await _api.nktSearchByGTIN(barcode);
+      final nktProducts = (nktResp['products'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      state = nktProducts.isNotEmpty
+          ? state.copyWith(nktResults: nktProducts, searchStatus: const SearchIdle())
+          : state.copyWith(searchStatus: const SearchIdle(), error: 'Товар не найден ни локально, ни в НКТ');
+    } on Exception catch (e) {
+      assert(() {
+        debugPrint('[SalesController] NKT fallback error: $e');
+        return true;
+      }());
+      state = state.copyWith(searchStatus: const SearchIdle(), error: 'Товар не найден');
+    }
+  }
+
+  /// A catalog entry in the row shape the search overlay reads (the legacy
+  /// server's keys), so the overlay works with either source.
+  static Map<String, dynamic> _resultRow(ProductCatalogEntry e) => {
+        'ID': e.id,
+        'Name': e.name,
+        'NameKZ': e.nameKz,
+        'BarcodeGTIN': e.barcodeGtin,
+        'NTIN': e.ntin,
+        'SalePrice': e.salePriceTiyin,
+        'SaleUnit': e.saleUnit,
+        'IsWeighted': e.isWeighted,
+        'VATRate': e.vatRate,
+        'IsActive': e.isActive,
+      };
+
   Future<void> scanBarcode(String barcode) async {
+    final catalog = _catalog;
+    if (catalog != null) {
+      await _scanLocal(catalog, barcode);
+      return;
+    }
     try {
       final response = await _api.getProductByBarcode(barcode);
       final item = CartItem(
@@ -638,7 +718,9 @@ class SalesController extends Notifier<SalesState> {
         _ => 'Ошибка сервера (${e.statusCode})',
       };
       state = state.copyWith(paymentStatus: const PaymentIdle(), error: msg);
-    } on Exception catch (e) {
+    } on Object catch (e) {
+      // Object, not Exception: the local path throws StateError (shift closed,
+      // register not activated), which must also end the spinner.
       assert(() {
         debugPrint('[SalesController] completeSale error: $e');
         return true;
@@ -664,6 +746,10 @@ final salesApiClientProvider = Provider<ApiClient>((ref) {
 });
 
 final salesServiceProvider = Provider<SalesService?>((ref) => null);
+
+/// The register's local product catalog. Null (the default, and before the
+/// register knows its tenant) falls back to the legacy HTTP product routes.
+final salesCatalogProvider = Provider<ProductCatalogService?>((ref) => null);
 
 final salesControllerProvider =
     NotifierProvider<SalesController, SalesState>(SalesController.new);

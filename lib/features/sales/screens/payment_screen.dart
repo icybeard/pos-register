@@ -230,8 +230,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
     setState(() => _processing = false);
     _timeoutTimer?.cancel();
 
-    // Show confirmation screen instead of popping immediately
-    Navigator.pushReplacement<Map<String, dynamic>, void>(
+    final paid = <String, dynamic>{
+      'method': _method.name,
+      'cash': _cashTiyin,
+      'card': _cardTiyin,
+      'qr': _qrTiyin,
+      'change': _changeTiyin,
+    };
+
+    // Show the confirmation in place of this screen. Replacing a route
+    // completes the caller's `Navigator.push` future with `result`, so the
+    // payment goes back to the till here and the sale is recorded now. It
+    // used to pass nothing: the till got null, took it as "cancelled", and a
+    // paid sale was never saved (the map popped later by "New receipt" went
+    // to a route no one was waiting on).
+    Navigator.pushReplacement<void, Map<String, dynamic>>(
       context,
       MaterialPageRoute<Map<String, dynamic>>(
         builder: (_) => _PaymentConfirmation(
@@ -248,15 +261,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
           onNewReceipt: () {
             Navigator.pop(context);
           },
-          result: {
-            'method': _method.name,
-            'cash': _cashTiyin,
-            'card': _cardTiyin,
-            'qr': _qrTiyin,
-            'change': _changeTiyin,
-          },
+          result: paid,
         ),
       ),
+      result: paid,
     );
   }
 

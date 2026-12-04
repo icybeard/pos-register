@@ -108,6 +108,9 @@ class AppLocalizationsKk extends AppLocalizations {
   String get roleSeniorCashierShort => 'Аға кассир';
 
   @override
+  String get roleManager => 'Менеджер';
+
+  @override
   String get roleCashier => 'Кассир';
 
   @override

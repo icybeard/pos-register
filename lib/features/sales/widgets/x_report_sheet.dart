@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
-import '../../../services/api_client.dart';
+import '../../../services/sales/shift_service.dart';
 
-/// X-report bottom sheet — non-destructive shift snapshot. Aggregates
-/// receipts returned by [ApiClient.listReceiptsByShift] and shows totals by
-/// tender, discount, returns, and receipt count. Printing the sheet is left
-/// to the OS share flow (out of scope here); the numbers on screen match
-/// what the fiscal X-report would emit.
+/// X-report bottom sheet — non-destructive shift snapshot. Aggregates the
+/// shift's receipts from the register's own database ([ShiftService.receipts],
+/// so it works offline) and shows totals by tender, discount, returns, and
+/// receipt count, plus the shift's cash moves and the cash expected in the
+/// drawer ([ShiftService.byId]) while the shift is open. Printing the sheet is left to the OS share flow (out of
+/// scope here); the numbers on screen match what the fiscal X-report would
+/// emit.
 class XReportSheet extends StatelessWidget {
-  final ApiClient api;
+  final ShiftService shifts;
   final String shiftId;
   final String cashierName;
-  const XReportSheet({super.key, required this.api, required this.shiftId, required this.cashierName});
+  const XReportSheet({super.key, required this.shifts, required this.shiftId, required this.cashierName});
 
-  static Future<void> show(BuildContext context, {required ApiClient api, required String shiftId, required String cashierName}) {
+  static Future<void> show(BuildContext context, {required String shiftId, required String cashierName}) {
+    final shifts = context.read<ShiftService>();
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
@@ -23,15 +27,15 @@ class XReportSheet extends StatelessWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (_) => FractionallySizedBox(
         heightFactor: 0.85,
-        child: XReportSheet(api: api, shiftId: shiftId, cashierName: cashierName),
+        child: XReportSheet(shifts: shifts, shiftId: shiftId, cashierName: cashierName),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: api.listReceiptsByShift(shiftId),
+    return FutureBuilder<(List<Map<String, dynamic>>, Map<String, dynamic>?)>(
+      future: _load(),
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
@@ -42,32 +46,39 @@ class XReportSheet extends StatelessWidget {
             child: Center(child: Text('Ошибка: ${snap.error}', style: Hifi.ui(size: 13, color: Hifi.danger))),
           );
         }
-        final receipts = (snap.data?['receipts'] as List<dynamic>? ?? const <dynamic>[])
-            .cast<Map<String, dynamic>>();
-        return _Body(receipts: receipts, shiftId: shiftId, cashierName: cashierName);
+        final (receipts, shift) = snap.data!;
+        return _Body(receipts: receipts, shift: shift, shiftId: shiftId, cashierName: cashierName);
       },
     );
+  }
+
+  Future<(List<Map<String, dynamic>>, Map<String, dynamic>?)> _load() async {
+    final receipts = await shifts.receipts(shiftId);
+    final shift = await shifts.byId(shiftId);
+    return (receipts, shift);
   }
 }
 
 class _Body extends StatelessWidget {
   final List<Map<String, dynamic>> receipts;
+
+  /// The open shift in [ShiftService] shape, or null once it is closed.
+  final Map<String, dynamic>? shift;
   final String shiftId;
   final String cashierName;
-  const _Body({required this.receipts, required this.shiftId, required this.cashierName});
+  const _Body({required this.receipts, required this.shift, required this.shiftId, required this.cashierName});
 
   @override
   Widget build(BuildContext context) {
     var cash = 0, card = 0, qr = 0, discount = 0, returnsTotal = 0, turnover = 0;
     var returnsCount = 0;
     for (final r in receipts) {
-      final type = (r['Type'] as String?) ?? 'sale';
-      final total = (r['Total'] as num?)?.toInt() ?? 0;
-      final cashAmt = (r['CashAmount'] as num?)?.toInt() ?? 0;
-      final cardAmt = (r['CardAmount'] as num?)?.toInt() ?? 0;
-      final qrAmt = (r['QRAmount'] as num?)?.toInt() ?? 0;
-      final disc = (r['Discount'] as num?)?.toInt() ?? 0;
-      if (type == 'return') {
+      final total = _int(r, 'total_amount_tiyin');
+      final cashAmt = _int(r, 'cash_amount_tiyin');
+      final cardAmt = _int(r, 'card_amount_tiyin');
+      final qrAmt = _int(r, 'qr_amount_tiyin');
+      final disc = _int(r, 'discount_amount_tiyin');
+      if (r['is_return'] == true) {
         returnsTotal += total;
         returnsCount++;
       } else {
@@ -108,9 +119,14 @@ class _Body extends StatelessWidget {
             _kpi('НАЛИЧНЫЕ', Money.formatTenge(cash), Hifi.success),
             _kpi('КАРТА', Money.formatTenge(card), Hifi.success),
             _kpi('QR / KASPI', Money.formatTenge(qr), Hifi.success),
-            _kpi('СКИДКИ', '−${Money.formatTenge(discount)}', Hifi.warn),
-            _kpi('ВОЗВРАТЫ', '−${Money.formatTenge(returnsTotal)}', Hifi.danger),
+            _kpi('СКИДКИ', _minus(discount), Hifi.warn),
+            _kpi('ВОЗВРАТЫ', _minus(returnsTotal), Hifi.danger),
             _kpi('НЕТТО', Money.formatTenge(turnover - returnsTotal), Hifi.chrome),
+            if (shift case final s?) ...[
+              _kpi('ВНЕСЕНИЯ', Money.formatTenge(_int(s, 'total_deposits_tiyin')), Hifi.success),
+              _kpi('ИЗЪЯТИЯ', _minus(_int(s, 'total_withdrawals_tiyin')), Hifi.danger),
+              _kpi('В КАССЕ', Money.formatTenge(_int(s, 'expected_cash_tiyin')), Hifi.chrome),
+            ],
           ],
         ),
         const SizedBox(height: 16),
@@ -132,6 +148,24 @@ class _Body extends StatelessWidget {
         ]),
       ]),
     );
+  }
+
+  static int _int(Map<String, dynamic> r, String key) => (r[key] as num?)?.toInt() ?? 0;
+
+  /// An amount taken off, with a minus sign unless it is zero.
+  static String _minus(int tiyin) =>
+      tiyin == 0 ? Money.formatTenge(0) : '−${Money.formatTenge(tiyin.abs())}';
+
+  /// Tender label from the amounts paid; "Смешанная" when more than one.
+  static String _tender(Map<String, dynamic> r) {
+    final paid = <String>[
+      if (_int(r, 'cash_amount_tiyin') > 0) 'Наличные',
+      if (_int(r, 'card_amount_tiyin') > 0) 'Карта',
+      if (_int(r, 'qr_amount_tiyin') > 0) 'QR',
+      if (_int(r, 'debt_amount_tiyin') > 0) 'Долг',
+    ];
+    if (paid.isEmpty) return '—';
+    return paid.length == 1 ? paid.single : 'Смешанная';
   }
 
   Widget _kpi(String label, String value, Color color) {
@@ -162,11 +196,10 @@ class _Body extends StatelessWidget {
           itemCount: receipts.length,
           itemBuilder: (context, i) {
             final r = receipts[i];
-            final type = (r['Type'] as String?) ?? 'sale';
-            final total = (r['Total'] as num?)?.toInt() ?? 0;
-            final no = (r['ReceiptNumber'] ?? r['ID'] ?? '—').toString();
-            final tender = (r['PaymentType'] as String?) ?? '—';
-            final isRefund = type == 'return';
+            final total = _int(r, 'total_amount_tiyin');
+            final no = (r['receipt_number'] ?? r['id'] ?? '—').toString();
+            final tender = _tender(r);
+            final isRefund = r['is_return'] == true;
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hifi.divider))),

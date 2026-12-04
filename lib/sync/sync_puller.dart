@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../data/database.dart';
 import '../services/central_client.dart';
+import 'sync_transport.dart';
 
 /// Remote-change applier: mirror of [SyncWorker] for the pull direction.
 ///
@@ -15,16 +16,20 @@ import '../services/central_client.dart';
 ///
 /// Per-table dispatch lives in [_apply]. Add a case when a new drift table ships.
 class SyncPuller {
+  /// Pass either [transport] (the app passes [ApiClientSyncTransport]) or a
+  /// [client], which is wrapped in a [CentralClientSyncTransport].
   SyncPuller({
     required AppDatabase db,
-    required CentralClient client,
+    CentralClient? client,
+    SyncTransport? transport,
     required String tenantId,
-  })  : _db = db,
-        _client = client,
+  })  : assert(client != null || transport != null, 'client or transport required'),
+        _db = db,
+        _transport = transport ?? CentralClientSyncTransport(client!),
         _tenantId = tenantId;
 
   final AppDatabase _db;
-  final CentralClient _client;
+  final SyncTransport _transport;
   final String _tenantId;
 
   bool _pulling = false;
@@ -61,16 +66,15 @@ class SyncPuller {
           query['since'] = cursor;
         }
 
-        final Response<Map<String, dynamic>> resp;
+        final Map<String, dynamic> body;
         try {
-          resp = await _client.get<Map<String, dynamic>>('/api/sync/pull', query: query);
+          body = await _transport.pull(query);
         } on DioException catch (e) {
           return SyncPullResult.transient(e.message ?? 'network error');
         } on Object catch (e) {
           return SyncPullResult.transient(e.toString());
         }
 
-        final body = resp.data ?? const {};
         final entries = ((body['entries'] as List?) ?? const [])
             .cast<Map<String, dynamic>>();
         final nextCursor = body['next_cursor'] as String?;

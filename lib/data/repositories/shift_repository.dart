@@ -148,6 +148,52 @@ class ShiftRepository {
     });
   }
 
+  /// Record cash put into ([deposit] true) or taken out of the drawer during
+  /// the shift. Updates the running deposit or withdrawal total and queues the
+  /// shift snapshot for the server, in one transaction.
+  ///
+  /// Throws [ArgumentError] for an amount that is not positive, and
+  /// [StateError] when the shift is closed or a withdrawal is larger than the
+  /// cash the drawer should hold.
+  Future<ShiftRow> recordCashMove(
+    String shiftId, {
+    required int amountTiyin,
+    required bool deposit,
+  }) async {
+    if (amountTiyin <= 0) {
+      throw ArgumentError.value(amountTiyin, 'amountTiyin', 'must be positive');
+    }
+    return _db.transaction(() async {
+      final existing = await _requireOpen(shiftId);
+      if (!deposit && amountTiyin > expectedCashTiyin(existing)) {
+        throw StateError('withdrawal exceeds the cash in the drawer');
+      }
+      final now = DateTime.now().toUtc();
+      final updated = deposit
+          ? existing.copyWith(
+              totalDepositsTiyin: existing.totalDepositsTiyin + amountTiyin,
+              updatedAt: now,
+            )
+          : existing.copyWith(
+              totalWithdrawalsTiyin:
+                  existing.totalWithdrawalsTiyin + amountTiyin,
+              updatedAt: now,
+            );
+      await _db.update(_db.shiftsTable).replace(updated);
+      await _enqueueUpdate(updated, now);
+      return updated;
+    });
+  }
+
+  /// Cash the drawer should hold now:
+  /// start + cash sales + deposits − withdrawals − returns.
+  static int expectedCashTiyin(ShiftRow r) =>
+      r.cashStartTiyin +
+      r.totalCashTiyin +
+      r.totalDepositsTiyin -
+      r.totalWithdrawalsTiyin -
+      r.totalReturnsTiyin;
+
   /// Close the shift. Stamps `closed_at` and `cash_end_tiyin`. After close the
   /// register refuses further mutations (see [_requireOpen]); central-side
   /// admin reconciliation can still adjust the row.

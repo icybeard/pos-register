@@ -1,3 +1,4 @@
+import 'package:pos_system/core/utils/json_field.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -308,9 +309,9 @@ class _WidePinLayout extends ConsumerWidget {
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, i) {
                           final c = cashiers[i];
-                          final name = c['Name'] as String? ?? '';
-                          final role = c['Role'] as String? ?? 'cashier';
-                          final cashierId = c['ID'] as String? ?? '';
+                          final name = jsonString(c, 'name');
+                          final role = jsonString(c, 'role', 'cashier');
+                          final cashierId = jsonString(c, 'id');
                           final isSelected = selected == name || (selected == null && i == 0);
                           final shiftOpenedAt = openShifts[cashierId];
                           return GestureDetector(
@@ -425,6 +426,7 @@ String _roleLabel(AppLocalizations l, String role) => switch (role) {
   'owner' => l.roleOwner,
   'admin' => l.roleAdmin,
   'senior_cashier' => l.roleSeniorCashier,
+  'manager' => l.roleManager,
   _ => l.roleCashier,
 };
 
@@ -783,9 +785,9 @@ class _GridFlavor extends ConsumerWidget {
                     }
                     if (i == cashiers.length + 1) return const _AddCashierTile();
                     final c = cashiers[i];
-                    final name = c['Name'] as String? ?? '';
-                    final role = c['Role'] as String? ?? 'cashier';
-                    final id = c['ID'] as String? ?? '';
+                    final name = jsonString(c, 'name');
+                    final role = jsonString(c, 'role', 'cashier');
+                    final id = jsonString(c, 'id');
                     final isSelected = selected == name;
                     // "ПОСЛЕДНИЙ" badge marks the most-recently-active cashier.
                     // Server contract: GET /api/cashiers returns the list sorted
@@ -834,6 +836,7 @@ class _GridFlavor extends ConsumerWidget {
                 onPressed: selected == null ? null : onSwitchToPin,
                 style: FilledButton.styleFrom(
                   backgroundColor: Hifi.chrome,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
                 child: Padding(
@@ -892,8 +895,10 @@ class _CashierGridTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Explicit colour: the inherited theme colour is pale on
+                  // the white tile and made names hard to read.
                   Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: Hifi.ui(size: 14, weight: FontWeight.w700)),
+                      style: Hifi.ui(size: 14, weight: FontWeight.w700, color: Hifi.chrome)),
                   const SizedBox(height: 2),
                   Text(role, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: Hifi.ui(size: 11, color: const Color(0xFF837B6D))),

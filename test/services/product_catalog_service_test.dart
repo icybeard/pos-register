@@ -83,6 +83,28 @@ void main() {
     test('findByBarcode returns null on miss', () async {
       expect(await svc.findByBarcode('0000000000000'), isNull);
     });
+
+    test('search matches Cyrillic names regardless of case, and barcodes', () async {
+      await repo.create(name: 'Хлеб белый', nameKz: 'Ақ нан', barcodeGtin: '4870000000017', salePriceTiyin: 25000, purchasePriceTiyin: 15000);
+      await repo.create(name: 'Молоко', barcodeGtin: '4870000000024', salePriceTiyin: 50000, purchasePriceTiyin: 30000);
+
+      expect((await svc.search('хлеб')).map((e) => e.name), ['Хлеб белый']);
+      expect((await svc.search('ХЛЕБ')).map((e) => e.name), ['Хлеб белый']);
+      expect((await svc.search('нан')).map((e) => e.name), ['Хлеб белый']);
+      expect((await svc.search('4870000000024')).map((e) => e.name), ['Молоко']);
+      expect(await svc.search('   '), isEmpty);
+    });
+
+    test('search hides inactive products and respects the limit', () async {
+      final old = await repo.create(name: 'Хлеб старый', salePriceTiyin: 1, purchasePriceTiyin: 1);
+      await repo.update(id: old, isActive: false);
+      for (var i = 0; i < 3; i++) {
+        await repo.create(name: 'Хлеб $i', salePriceTiyin: 1, purchasePriceTiyin: 1);
+      }
+
+      final hits = await svc.search('хлеб', limit: 2);
+      expect(hits.map((e) => e.name), ['Хлеб 0', 'Хлеб 1']);
+    });
   });
 
   group('LegacyApiProductCatalogService', () {
