@@ -541,7 +541,12 @@ class _PosAppState extends State<PosApp> {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
-          themeMode: ThemeMode.system,
+          // The Hifi screens are light-only (cream canvas, dark chrome).
+          // Following the OS theme turned plain Material dialogs, inputs
+          // and Settings dark on a Mac in dark mode, leaving dark text on
+          // dark surfaces. Keep the till light until a real dark Hifi
+          // palette exists.
+          themeMode: ThemeMode.light,
           // Prevent the on-screen keyboard from resizing the app body on
           // iOS/Android. POS layouts are bottom-heavy (cart + payment
           // pad, activation-code numpad, Z-report KPIs) — letting the
@@ -1166,6 +1171,7 @@ class _MainShellSidebar extends StatelessWidget {
   String _roleLabel(AppLocalizations l) => switch (role) {
         'owner' => l.roleOwner,
         'admin' => l.roleAdmin,
+        'manager' => l.roleManager,
         'senior_cashier' => l.roleSeniorCashier,
         _ => l.roleCashier,
       };

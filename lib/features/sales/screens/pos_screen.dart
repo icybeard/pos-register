@@ -545,8 +545,10 @@ class _CartActionPanel extends ConsumerWidget {
         hotkey: 'F8',
         onTap: () => _openDebts(context),
       ),
-      ActionTile(label: l.posActionHistory, onTap: () => _todo(context, 'История чеков')),
-      ActionTile(label: l.posActionPrintReceipt, hotkey: 'F11', onTap: () => _todo(context, 'Печать копии')),
+      // Not built yet: shown disabled rather than as a live button that
+      // only answers "в разработке".
+      ActionTile(label: l.posActionHistory),
+      ActionTile(label: l.posActionPrintReceipt, hotkey: 'F11'),
       ActionTile(
         label: l.posActionReportX,
         onTap: shiftId == null
@@ -560,10 +562,19 @@ class _CartActionPanel extends ConsumerWidget {
       ActionTile(label: l.posActionReportZ, onTap: shiftId == null ? null : () => _openShiftClose(context)),
       ActionTile(label: l.posActionDeposit, onTap: shiftId == null ? null : () => _cashMove(context, deposit: true)),
       ActionTile(label: l.posActionWithdraw, onTap: shiftId == null ? null : () => _cashMove(context, deposit: false)),
-      ActionTile(label: l.posActionOpenDrawer, onTap: () => _todo(context, 'Открыть денежный ящик')),
+      ActionTile(label: l.posActionOpenDrawer),
       ActionTile(label: l.navSettingsShort, onTap: () => _openSettings(context, ref)),
-      ActionTile(label: l.posActionGoodsCodes, onTap: () => _todo(context, 'Коды ТРУ')),
-      ActionTile(label: l.posActionLock, onTap: () => Navigator.of(context).popUntil((r) => r.isFirst)),
+      ActionTile(label: l.posActionGoodsCodes),
+      // Lock: end the cashier session and return to the PIN screen. The old
+      // popUntil(isFirst) did nothing because the sale screen is the first
+      // route. Shift, store and device stay bound.
+      ActionTile(
+        label: l.posActionLock,
+        onTap: () {
+          ref.read(authControllerProvider.notifier).logout();
+          Navigator.of(context).popUntil((r) => r.isFirst);
+        },
+      ),
     ];
   }
 
@@ -797,11 +808,6 @@ class _CartActionPanel extends ConsumerWidget {
     }
   }
 
-  void _todo(BuildContext context, String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label — в разработке'), duration: const Duration(seconds: 2)),
-    );
-  }
 }
 
 // Tablet thumb-zone action strip — 4 cols × 2 rows + Void/Pay. Per section 08

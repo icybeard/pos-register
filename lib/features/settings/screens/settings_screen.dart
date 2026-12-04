@@ -98,10 +98,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.settingsTitle, style: const TextStyle(fontFamily: 'Inter', fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-                const SizedBox(height: 4),
-                Text(l.settingsSubtitle, style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: cs.onSurfaceVariant)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // Opened from the sale screen's Настройки tile as a pushed
+                // route: without this there was no way back except logging
+                // out (desktop tills have no system back gesture).
+                if (Navigator.of(context).canPop()) ...[
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l.settingsTitle, style: const TextStyle(fontFamily: 'Inter', fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                    const SizedBox(height: 4),
+                    Text(l.settingsSubtitle, style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: cs.onSurfaceVariant)),
+                  ]),
+                ),
               ]),
             ),
           ),
@@ -243,7 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     // Raw base URL (host + port) is owner-only — it's an
                     // infrastructure detail a cashier doesn't need to see
                     // and shouldn't have handy when a terminal is shared.
-                    subtitle: _isOwner ? api.baseUrl : 'Central server configured',
+                    subtitle: _isOwner ? api.baseUrl : l.settingsServerConfigured,
                   ),
                   Divider(height: 1, indent: 64, color: cs.outlineVariant.withValues(alpha: 0.15)),
                   _SettingsTile(
@@ -336,7 +351,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 // Hardware
                 const SizedBox(height: 28),
-                _SectionLabel(l.settingsPrinter),
+                _SectionLabel(l.settingsHardware),
                 const SizedBox(height: 10),
                 _SettingsCard(children: [
                   _SettingsTile(

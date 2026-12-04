@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../services/api_client.dart';
 import '../../../services/sales/shift_service.dart';
 import '../widgets/x_report_sheet.dart';
+import 'returns_screen.dart';
 
 /// Section 03 — shift close / Z-report screen.
 ///
@@ -269,15 +270,21 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
           cashierName: widget.cashierName,
         ),
       ),
-      ActionTile(label: 'Пересчёт', hotkey: 'F3', onTap: () => _todo('Пересчёт кассы')),
-      ActionTile(label: 'Инкассация', onTap: () => _todo('Инкассация')),
-      ActionTile(label: 'Журнал', hotkey: 'F4', onTap: () => _todo('Журнал операций')),
-      ActionTile(label: 'Возвраты', onTap: () => Navigator.of(context).pushNamed('/returns')),
-      ActionTile(label: 'Отложенные', onTap: () => _todo('Отложенные чеки')),
-      ActionTile(label: 'Экспорт .csv', onTap: () => _todo('Экспорт CSV')),
-      ActionTile(label: 'Email отчёт', onTap: () => _todo('Email отчёт')),
-      ActionTile(label: 'Фискал. отчёт', onTap: () => _todo('Фискальный отчёт (Webkassa)')),
-      ActionTile(label: 'Тех. перерыв', onTap: () => _todo('Технический перерыв')),
+      const ActionTile(label: 'Пересчёт', hotkey: 'F3'),
+      const ActionTile(label: 'Инкассация'),
+      const ActionTile(label: 'Журнал', hotkey: 'F4'),
+      ActionTile(
+        label: 'Возвраты',
+        // The till has no named routes — pushNamed('/returns') threw.
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ReturnsScreen(api: widget.api, cashierName: widget.cashierName),
+        )),
+      ),
+      const ActionTile(label: 'Отложенные'),
+      const ActionTile(label: 'Экспорт .csv'),
+      const ActionTile(label: 'Email отчёт'),
+      const ActionTile(label: 'Фискал. отчёт'),
+      const ActionTile(label: 'Тех. перерыв'),
     ];
     return ActionGridPanel(
       tiles: tiles,
@@ -297,9 +304,4 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
     );
   }
 
-  void _todo(String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label — в разработке'), duration: const Duration(seconds: 2)),
-    );
-  }
 }

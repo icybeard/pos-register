@@ -107,7 +107,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
   }
 
   Widget _buildOpen(BuildContext context) {
-    return Row(children: [
+    // Below ~900px the fixed 340px right pane left the count table ~26px
+    // for the stepper column, which overflowed on every row.
+    return LayoutBuilder(builder: (context, c) => Row(children: [
       // LEFT pane
       Expanded(
         child: Container(
@@ -126,9 +128,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
           ]),
         ),
       ),
-      // RIGHT pane (navy)
-      _rightPane(context),
-    ]);
+      // RIGHT pane (chrome)
+      _rightPane(context, width: c.maxWidth < 900 ? 260 : 340),
+    ]));
   }
 
   Widget _buildOpenedInfo(BuildContext context) {
@@ -193,9 +195,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
               border: Border(bottom: BorderSide(color: Hifi.border)),
             ),
             child: Row(children: [
-              SizedBox(width: 120, child: Text('НОМИНАЛ', style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52)))),
-              Expanded(child: Center(child: Text('КОЛИЧЕСТВО', style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52))))),
-              SizedBox(width: 120, child: Text('СУММА', textAlign: TextAlign.right, style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52)))),
+              Expanded(child: Text('НОМИНАЛ', maxLines: 1, overflow: TextOverflow.ellipsis, style: _headStyle)),
+              SizedBox(width: _stepperWidth, child: Center(child: Text('КОЛ-ВО', maxLines: 1, style: _headStyle))),
+              Expanded(child: Text('СУММА', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: _headStyle)),
             ]),
           ),
           Expanded(
@@ -207,8 +209,16 @@ class _ShiftScreenState extends State<ShiftScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hifi.divider))),
                     child: Row(children: [
-                      SizedBox(width: 120, child: Text(Money.formatTenge(d * 100), style: Hifi.mono(size: 14, weight: FontWeight.w600))),
                       Expanded(
+                        child: Text(
+                          Money.formatTenge(d * 100),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Hifi.mono(size: 14, weight: FontWeight.w600),
+                        ),
+                      ),
+                      SizedBox(
+                        width: _stepperWidth,
                         child: Center(
                           child: HifiStepper(
                             value: _counts[d]!,
@@ -219,10 +229,11 @@ class _ShiftScreenState extends State<ShiftScreen> {
                           ),
                         ),
                       ),
-                      SizedBox(
-                        width: 120,
+                      Expanded(
                         child: Text(
                           Money.formatTenge(d * 100 * _counts[d]!),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.right,
                           style: Hifi.mono(size: 14, weight: FontWeight.w600),
                         ),
@@ -256,11 +267,17 @@ class _ShiftScreenState extends State<ShiftScreen> {
     );
   }
 
-  Widget _rightPane(BuildContext context) {
+  /// HifiStepper with its input: 30 + 4 + 60 + 4 + 30.
+  static const double _stepperWidth = 128;
+
+  static final TextStyle _headStyle = Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52))
+      .copyWith(letterSpacing: 0.3);
+
+  Widget _rightPane(BuildContext context, {double width = 340}) {
     final delta = _total - _expected;
     final deltaColor = delta == 0 ? Hifi.chromeOnline : Hifi.chromeOffline;
     return Container(
-      width: 340,
+      width: width,
       color: Hifi.chrome,
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -268,8 +285,12 @@ class _ShiftScreenState extends State<ShiftScreen> {
             style: Hifi.ui(size: 11, color: Colors.white.withValues(alpha: 0.7), weight: FontWeight.w600)
                 .copyWith(letterSpacing: 0.5)),
         const SizedBox(height: 8),
-        Text(Money.formatTenge(_total),
-            style: Hifi.mono(size: 48, weight: FontWeight.w800, color: Colors.white).copyWith(height: 1)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(Money.formatTenge(_total),
+              style: Hifi.mono(size: 48, weight: FontWeight.w800, color: Colors.white).copyWith(height: 1)),
+        ),
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(14),

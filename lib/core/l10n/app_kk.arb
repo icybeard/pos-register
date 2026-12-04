@@ -274,7 +274,7 @@
   "settingsNktSocial": "ӘМТ",
   "posTabProducts": "Тауарлар",
   "posTabReceipt": "Чек",
-  "posSearchHint": "Тауар іздеу немесе штрих-код сканерлеу...",
+  "posSearchHint": "Іздеу / штрих-код / SKU",
   "posCatAll": "Барлығы",
   "posCatFood": "Тағам",
   "posCatDrinks": "Сусындар",
@@ -301,8 +301,8 @@
   "posNktCreateError": "Тауар жасау қатесі: {error}",
   "posCartTitle": "Ағымдағы чек",
   "posCartItems": "поз.",
-  "posCartEmpty": "Чек бос",
-  "posCartEmptyHint": "Сол жақтан тауар табыңыз",
+  "posCartEmpty": "Себет бос",
+  "posCartEmptyHint": "Алғашқы тауарды сканерлеңіз",
   "posQuantity": "Саны",
   "posVat12": "ҚҚС 12%",
   "posTotal": "Жиыны",
@@ -314,7 +314,9 @@
   "posCancelSaleBody": "Себетте {count} позиция бар. Оларды қайтару мүмкін болмайды.",
   "@posCancelSaleBody": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "posCancelSaleConfirm": "Болдырмау",
@@ -351,7 +353,9 @@
   "debtsDaysSuffix": "{days, plural, other{{days} күн}}",
   "@debtsDaysSuffix": {
     "placeholders": {
-      "days": {"type": "int"}
+      "days": {
+        "type": "int"
+      }
     }
   },
   "debtsSearch": "Клиент немесе телефон бойынша іздеу",
@@ -404,6 +408,8 @@
   "settingsBackupExport": "Экспорт",
   "settingsBackupSub": "Деректерді сақтау және қалпына келтіру",
   "settingsPrinter": "Чек принтері",
+  "settingsHardware": "Құрылғылар",
+  "settingsServerConfigured": "Сервер бапталған",
   "settingsPrinterSub": "Қосылу және басып шығаруды тексеру",
   "settingsReceiptFormat": "Чек пішімі",
   "settingsReceiptFormatSub": "Шапка, тұманша, деректемелер",
@@ -508,17 +514,18 @@
   "managerOverrideThisUser": "Бұл пайдаланушы",
   "managerOverrideInsufficientRole": "{name} бұл операцияны растай алмайды",
   "@managerOverrideInsufficientRole": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "managerOverrideInactive": "Тіркелгі өшірілген",
   "managerOverrideOffline": "Сервермен байланыс жоқ. Менеджер PIN-коды онлайн тексеріледі",
   "managerOverrideTooMany": "Әрекет тым көп. Кейінірек қайталаңыз",
   "paymentRemaining": "Қалды",
-  "posSearchHint": "Іздеу / штрих-код / SKU",
   "posScanPrompt": "Тауарды сканерлеңіз",
   "posScanPromptHint": "соңғы қосылған тауар осында пайда болады",
-  "posCartEmpty": "Себет бос",
-  "posCartEmptyHint": "Алғашқы тауарды сканерлеңіз",
   "platformSectionTitle": "Платформа",
   "platformStandaloneTitle": "Дербес режим",
   "platformStandaloneSubtitle": "Барлық деректер — осы құрылғыда. Кассаны платформаға қосу үшін басыңыз (синхрондау, қойма, талдамалық).",

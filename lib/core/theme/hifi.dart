@@ -152,7 +152,7 @@ class HifiChrome extends StatelessWidget implements PreferredSizeWidget {
               Flexible(child: _chip(shiftNumber!)),
               const SizedBox(width: 8),
             ],
-            if (cashierName != null) Flexible(child: _chip('Кассир: $cashierName')),
+            if (cashierName != null) Flexible(child: _chip(cashierName!)),
             for (final w in extras) ...[const SizedBox(width: 8), w],
           ]),
         ),
@@ -290,6 +290,7 @@ class ActionTile extends StatelessWidget {
     };
     final disabled = onTap == null;
     final effective = disabled ? bg.withValues(alpha: 0.55) : bg;
+    final labelFg = disabled ? fg.withValues(alpha: 0.45) : fg;
     final fs = fontSize ?? (variant == HifiTileVariant.pay ? 20.0 : 13.0);
     return SizedBox(
       height: height,
@@ -303,23 +304,33 @@ class ActionTile extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: fg),
+                Icon(icon, size: 18, color: labelFg),
                 const SizedBox(height: 4),
               ],
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Hifi.ui(
-                  size: fs,
-                  weight: variant == HifiTileVariant.pay ? FontWeight.w700 : FontWeight.w500,
-                  color: fg,
+              // Labels shrink to fit narrow tiles instead of breaking a
+              // word mid-way ("Блокироват / ь") and overflowing the tile.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: Hifi.ui(
+                      size: fs,
+                      weight: variant == HifiTileVariant.pay ? FontWeight.w700 : FontWeight.w500,
+                      color: labelFg,
+                    ),
+                  ),
                 ),
               ),
               if (hotkey != null) ...[
                 const SizedBox(height: 2),
                 Text(
                   hotkey!,
-                  style: Hifi.mono(size: 10, color: fg.withValues(alpha: 0.7)),
+                  maxLines: 1,
+                  style: Hifi.mono(size: 10, color: labelFg.withValues(alpha: 0.7)),
                 ),
               ],
             ]),

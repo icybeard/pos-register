@@ -1266,6 +1266,12 @@ class AppLocalizationsKk extends AppLocalizations {
   String get settingsPrinter => 'Чек принтері';
 
   @override
+  String get settingsHardware => 'Құрылғылар';
+
+  @override
+  String get settingsServerConfigured => 'Сервер бапталған';
+
+  @override
   String get settingsPrinterSub => 'Қосылу және басып шығаруды тексеру';
 
   @override
