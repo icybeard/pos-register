@@ -118,6 +118,19 @@ class ApiClient {
     }, AuthFlavor.device); // server: DeviceOnly — needs the register's device token
   }
 
+  /// Asks central to check a manager's PIN for an override (oversell etc.).
+  /// Registers don't hold PIN hashes, so this is the only way to verify one.
+  /// Returns `{user_id, name, role}`; throws [ApiException] 401 / 403 / 429.
+  Future<Map<String, dynamic>> verifyManagerOverride({
+    required String login,
+    required String pin,
+  }) {
+    return _post('/api/register/override/verify', {
+      'login': login,
+      'pin': pin,
+    }, AuthFlavor.device); // server: DeviceOnly
+  }
+
   /// Logout — клиентский. Очищает только user-слот в [AuthSession];
   /// device-слот переживает logout, так что cashier-grid и фоновая sync
   /// продолжают работать без повторной активации. Сервер refresh-токены

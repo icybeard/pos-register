@@ -511,6 +511,8 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "managerOverrideInactive": "Тіркелгі өшірілген",
+  "managerOverrideOffline": "Сервермен байланыс жоқ. Менеджер PIN-коды онлайн тексеріледі",
+  "managerOverrideTooMany": "Әрекет тым көп. Кейінірек қайталаңыз",
   "paymentRemaining": "Қалды",
   "posSearchHint": "Іздеу / штрих-код / SKU",
   "posScanPrompt": "Тауарды сканерлеңіз",

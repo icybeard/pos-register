@@ -2858,6 +2858,18 @@ abstract class AppLocalizations {
   /// **'Учётная запись отключена'**
   String get managerOverrideInactive;
 
+  /// No description provided for @managerOverrideOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связи с сервером. PIN менеджера проверяется онлайн'**
+  String get managerOverrideOffline;
+
+  /// No description provided for @managerOverrideTooMany.
+  ///
+  /// In ru, this message translates to:
+  /// **'Слишком много попыток. Повторите позже'**
+  String get managerOverrideTooMany;
+
   /// No description provided for @paymentRemaining.
   ///
   /// In ru, this message translates to:

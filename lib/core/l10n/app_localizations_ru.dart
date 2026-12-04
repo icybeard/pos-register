@@ -1493,6 +1493,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get managerOverrideInactive => 'Учётная запись отключена';
 
   @override
+  String get managerOverrideOffline =>
+      'Нет связи с сервером. PIN менеджера проверяется онлайн';
+
+  @override
+  String get managerOverrideTooMany => 'Слишком много попыток. Повторите позже';
+
+  @override
   String get paymentRemaining => 'Осталось';
 
   @override

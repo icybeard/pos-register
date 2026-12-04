@@ -1481,6 +1481,13 @@ class AppLocalizationsKk extends AppLocalizations {
   String get managerOverrideInactive => 'Тіркелгі өшірілген';
 
   @override
+  String get managerOverrideOffline =>
+      'Сервермен байланыс жоқ. Менеджер PIN-коды онлайн тексеріледі';
+
+  @override
+  String get managerOverrideTooMany => 'Әрекет тым көп. Кейінірек қайталаңыз';
+
+  @override
   String get paymentRemaining => 'Қалды';
 
   @override

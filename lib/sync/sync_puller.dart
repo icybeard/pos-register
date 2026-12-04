@@ -23,14 +23,19 @@ class SyncPuller {
     CentralClient? client,
     SyncTransport? transport,
     required String tenantId,
+    String? storeId,
   })  : assert(client != null || transport != null, 'client or transport required'),
         _db = db,
         _transport = transport ?? CentralClientSyncTransport(client!),
-        _tenantId = tenantId;
+        _tenantId = tenantId,
+        _storeId = storeId;
 
   final AppDatabase _db;
   final SyncTransport _transport;
   final String _tenantId;
+
+  /// This register's store. Stock movements of other stores are skipped.
+  final String? _storeId;
 
   bool _pulling = false;
 
@@ -44,6 +49,7 @@ class SyncPuller {
     'categories',
     'suppliers',
     'clients',
+    'stock_movements',
   ];
 
   /// Run one pull cycle: for each watched table group fetch-until-drained, apply, advance cursor.
@@ -136,11 +142,48 @@ class SyncPuller {
       case 'clients':
         await _applyClient(op, payload);
         break;
+      case 'stock_movements':
+        await _applyStockMovement(op, payload);
+        break;
       default:
         // Table not yet tracked locally — skip. This is normal during the gradual
         // screen-by-screen drift rollout.
         return;
     }
+  }
+
+  /// Stock on hand is the sum of movements, so every movement in this store
+  /// has to be here: deliveries, counts and transfers from central, and sales
+  /// from other registers. Movements are append-only; the echo of one this
+  /// register recorded itself has the same client_uuid and is ignored.
+  Future<void> _applyStockMovement(String op, Map<String, dynamic> p) async {
+    if (op != 'insert') return;
+    final clientUuid = p['client_uuid'] as String?;
+    final productId = p['product_id'] as String?;
+    final delta = p['delta'] as num?;
+    final reason = p['reason'] as String?;
+    if (clientUuid == null || productId == null || delta == null || reason == null) return;
+    final storeId = p['store_id'] as String?;
+    if (_storeId != null && storeId != null && storeId != _storeId) return;
+
+    final now = DateTime.now().toUtc();
+    await _db.into(_db.stockMovementsTable).insert(
+          StockMovementsTableCompanion.insert(
+            clientUuid: clientUuid,
+            tenantId: _tenantId,
+            storeId: Value(storeId),
+            productId: productId,
+            delta: delta.toInt(),
+            reason: reason,
+            deviceId: (p['device_id'] as String?) ?? 'central',
+            cashierUserId: Value(p['cashier_user_id'] as String?),
+            overrideByUserId: Value(p['override_by_user_id'] as String?),
+            receiptId: Value(p['receipt_id'] as String?),
+            createdAt: DateTime.tryParse((p['created_at'] as String?) ?? '')?.toUtc() ?? now,
+            syncedAt: Value(now),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
   }
 
   Future<void> _applySetting(String op, Map<String, dynamic> p) async {
