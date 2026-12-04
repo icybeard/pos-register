@@ -453,9 +453,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     child: SizedBox(height: 60, width: double.infinity, child: ElevatedButton(
                       onPressed: _canPay ? _pay : null,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _method == PaymentMethod.debt ? const Color(0xFFB6781A) : AppTheme.success,
+                        backgroundColor: _method == PaymentMethod.debt ? const Color(0xFFB6781A) : Hifi.tilePay,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppTheme.success.withValues(alpha: 0.25),
+                        disabledBackgroundColor: Hifi.tilePay.withValues(alpha: 0.25),
                         disabledForegroundColor: Colors.white.withValues(alpha: 0.4),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), elevation: 0,
                       ),
@@ -640,7 +640,7 @@ class _PaymentConfirmation extends StatelessWidget {
                         icon: const Icon(Icons.receipt_long_rounded),
                         label: Text(l.paymentNewReceipt, style: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w700)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primary,
+                          backgroundColor: Hifi.chrome,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),

@@ -438,7 +438,7 @@
   "settingsNktSocial": "СЗТ",
   "posTabProducts": "Товары",
   "posTabReceipt": "Чек",
-  "posSearchHint": "Поиск товара или скан штрих-кода...",
+  "posSearchHint": "Поиск / штрих-код / SKU",
   "posCatAll": "Все",
   "posCatFood": "Продукты",
   "posCatDrinks": "Напитки",
@@ -496,8 +496,8 @@
   },
   "posCartTitle": "Текущий чек",
   "posCartItems": "поз.",
-  "posCartEmpty": "Чек пуст",
-  "posCartEmptyHint": "Найдите товар слева",
+  "posCartEmpty": "Корзина пуста",
+  "posCartEmptyHint": "Отсканируйте первый товар",
   "posQuantity": "Количество",
   "posVat12": "НДС 12%",
   "posTotal": "Итого",
@@ -516,7 +516,9 @@
   "posCancelSaleBody": "В корзине {count} позиций. Восстановить их будет нельзя.",
   "@posCancelSaleBody": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "posCancelSaleConfirm": "Отменить",
@@ -553,7 +555,9 @@
   "debtsDaysSuffix": "{days, plural, one{{days} день} few{{days} дня} many{{days} дней} other{{days} дня}}",
   "@debtsDaysSuffix": {
     "placeholders": {
-      "days": {"type": "int"}
+      "days": {
+        "type": "int"
+      }
     }
   },
   "debtsSearch": "Поиск по клиенту или телефону",
@@ -606,6 +610,8 @@
   "settingsBackupExport": "Экспорт",
   "settingsBackupSub": "Сохранить и восстановить данные",
   "settingsPrinter": "Принтер чеков",
+  "settingsHardware": "Оборудование",
+  "settingsServerConfigured": "Сервер настроен",
   "settingsPrinterSub": "Подключение и тест печати",
   "settingsReceiptFormat": "Формат чека",
   "settingsReceiptFormatSub": "Шапка, подвал, реквизиты",
@@ -710,17 +716,18 @@
   "managerOverrideThisUser": "Этот пользователь",
   "managerOverrideInsufficientRole": "{name} не может авторизовать эту операцию",
   "@managerOverrideInsufficientRole": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "managerOverrideInactive": "Учётная запись отключена",
   "managerOverrideOffline": "Нет связи с сервером. PIN менеджера проверяется онлайн",
   "managerOverrideTooMany": "Слишком много попыток. Повторите позже",
   "paymentRemaining": "Осталось",
-  "posSearchHint": "Поиск / штрих-код / SKU",
   "posScanPrompt": "Отсканируйте товар",
   "posScanPromptHint": "последний добавленный товар появится здесь",
-  "posCartEmpty": "Корзина пуста",
-  "posCartEmptyHint": "Отсканируйте первый товар",
   "platformSectionTitle": "Платформа",
   "platformStandaloneTitle": "Автономный режим",
   "platformStandaloneSubtitle": "Все данные — на этом устройстве. Нажмите, чтобы подключить кассу к платформе (синхронизация, склад, аналитика).",

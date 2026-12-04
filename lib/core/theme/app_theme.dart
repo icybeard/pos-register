@@ -52,6 +52,8 @@ class AppTheme {
   static const Color borderDark = Color(0xFF4A453C);         // neutral-700
 
   // === Shared component styling ===
+  /// Hifi.chrome — duplicated here so app_theme stays free of the Hifi import.
+  static const _hifiChrome = Color(0xFF322E28);
   static final _buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   static const _buttonMinSize = Size(48, 52);
   static final _inputBorder = OutlineInputBorder(borderRadius: BorderRadius.circular(12));
@@ -219,14 +221,18 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: _buttonShape,
           elevation: 0,
-          backgroundColor: cs.primary,
-          foregroundColor: cs.onPrimary,
+          // Light mode matches the Hifi till chrome (dark confirm buttons)
+          // so plain Material dialogs look like the Hifi ones.
+          backgroundColor: isDark ? cs.primary : _hifiChrome,
+          foregroundColor: isDark ? cs.onPrimary : Colors.white,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: _buttonMinSize, textStyle: buttonTextStyle,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14), shape: _buttonShape,
+          backgroundColor: isDark ? null : _hifiChrome,
+          foregroundColor: isDark ? null : Colors.white,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -278,9 +284,10 @@ class AppTheme {
       ),
 
       dialogTheme: DialogThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        // One dialog shape for the whole till: 8px corners, white pane.
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w700, color: cs.onSurface),
-        backgroundColor: cs.surfaceContainerLowest,
+        backgroundColor: isDark ? cs.surfaceContainerLowest : Colors.white,
         surfaceTintColor: Colors.transparent,
       ),
 

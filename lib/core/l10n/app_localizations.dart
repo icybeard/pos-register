@@ -2462,6 +2462,18 @@ abstract class AppLocalizations {
   /// **'Принтер чеков'**
   String get settingsPrinter;
 
+  /// No description provided for @settingsHardware.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оборудование'**
+  String get settingsHardware;
+
+  /// No description provided for @settingsServerConfigured.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер настроен'**
+  String get settingsServerConfigured;
+
   /// No description provided for @settingsPrinterSub.
   ///
   /// In ru, this message translates to:

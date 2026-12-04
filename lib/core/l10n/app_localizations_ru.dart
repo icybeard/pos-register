@@ -1276,6 +1276,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsPrinter => 'Принтер чеков';
 
   @override
+  String get settingsHardware => 'Оборудование';
+
+  @override
+  String get settingsServerConfigured => 'Сервер настроен';
+
+  @override
   String get settingsPrinterSub => 'Подключение и тест печати';
 
   @override

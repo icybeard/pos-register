@@ -109,7 +109,7 @@ class _ManagerOverrideDialogState extends State<ManagerOverrideDialog> {
     final actionLabel = widget.actionLabel ?? l.managerOverrideConfirm;
     return Dialog(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       // SingleChildScrollView guards against the dialog content exceeding
       // its max-height constraint (Material gives showDialog a ~512px
       // ceiling at the 600px viewport heights used in widget tests and on
@@ -132,7 +132,7 @@ class _ManagerOverrideDialogState extends State<ManagerOverrideDialog> {
             enableSuggestions: false,
             decoration: InputDecoration(
               labelText: l.managerOverrideLoginLabel,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               isDense: true,
             ),
@@ -177,7 +177,7 @@ class _ManagerOverrideDialogState extends State<ManagerOverrideDialog> {
                 onPressed: _busy || _locked || _pin.length != 4 ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: Hifi.chrome,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: _busy
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -197,7 +197,7 @@ class _ManagerOverrideDialogState extends State<ManagerOverrideDialog> {
           height: 48,
           decoration: BoxDecoration(
             color: const Color(0xFFFAE0C9),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
           ),
           alignment: Alignment.center,
           child: const Icon(Icons.lock_outline, color: Hifi.warn, size: 22),
@@ -215,7 +215,7 @@ class _ManagerOverrideDialogState extends State<ManagerOverrideDialog> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Hifi.infoStrip,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Hifi.border),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

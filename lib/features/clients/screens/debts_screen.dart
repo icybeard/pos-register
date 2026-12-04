@@ -20,6 +20,7 @@ class DebtsScreen extends StatefulWidget {
 
 class _DebtsScreenState extends State<DebtsScreen> {
   bool _loading = true;
+  String? _loadError;
   List<_Debtor> _debtors = const [];
   String? _selectedId;
   String _search = '';
@@ -31,7 +32,10 @@ class _DebtsScreenState extends State<DebtsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     try {
       final debtsResp = await widget.api.listDebts();
       final clientsResp = await widget.api.listClients();
@@ -95,10 +99,35 @@ class _DebtsScreenState extends State<DebtsScreen> {
       });
     } on Exception catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+      debugPrint('DebtsScreen load failed: $e');
+      // Shown inline rather than as a raw snackbar: the exception text
+      // ("ApiException(404): …") means nothing to a cashier, and a
+      // snackbar covers the "Погасить долг" button.
+      setState(() {
+        _loading = false;
+        _loadError = 'Не удалось загрузить долги. Проверьте связь с сервером.';
+      });
     }
   }
+
+  Widget _errorState(String message) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.cloud_off_rounded, size: 40, color: Color(0xFF645E52)),
+            const SizedBox(height: 12),
+            Text(message,
+                textAlign: TextAlign.center,
+                style: Hifi.ui(size: 15, weight: FontWeight.w500, color: const Color(0xFF1F1B16))),
+            const SizedBox(height: 16),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Hifi.chrome),
+              onPressed: _load,
+              child: const Text('Повторить'),
+            ),
+          ]),
+        ),
+      );
 
   _Debtor? get _selected => _debtors.where((d) => d.id == _selectedId).cast<_Debtor?>().firstWhere((_) => true, orElse: () => null);
 
@@ -118,6 +147,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
+              : _loadError != null
+              ? _errorState(_loadError!)
               : LayoutBuilder(builder: (context, c) {
                   // Desktop keeps the list+detail+action-grid split; phones
                   // get a stacked layout — the 320pt list alone doesn't fit
