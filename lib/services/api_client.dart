@@ -115,7 +115,7 @@ class ApiClient {
       'pin': pin,
       'device_id': deviceId,
       'device_fingerprint': ?deviceFingerprint,
-    }, AuthFlavor.none);
+    }, AuthFlavor.device); // server: DeviceOnly — needs the register's device token
   }
 
   /// Logout — клиентский. Очищает только user-слот в [AuthSession];

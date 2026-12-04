@@ -42,6 +42,7 @@ import 'services/locale/locale_store.dart';
 import 'services/auth/bcrypt_pin_verifier.dart';
 import 'services/products/product_catalog_service.dart';
 import 'services/sales/sales_service.dart';
+import 'services/sales/shift_service.dart';
 import 'services/sync/sync_status_service.dart';
 import 'services/override/manager_override_service.dart';
 import 'services/override/oversell_guard.dart';
@@ -419,9 +420,21 @@ class _PosAppState extends State<PosApp> {
                 workstationId: _activeWorkstationId!,
               );
 
+    // Shifts open and close in the local drift DB (the central API has no
+    // shift open/close routes); disabled until the register is activated.
+    final ShiftService shiftService =
+        (_activeTenantId == null || _activeWorkstationId == null)
+            ? const DisabledShiftService()
+            : LocalShiftService(
+                _db,
+                tenantId: _activeTenantId!,
+                workstationId: _activeWorkstationId!,
+              );
+
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: _apiClient),
+        Provider<ShiftService>.value(value: shiftService),
         // Real bundle when drift-sales + register activation are both in
         // place; disabled-default otherwise. The instance lives in state
         // (built once at boot, refreshed when tenant id loads from secure
@@ -802,8 +815,10 @@ class _MainShellState extends ConsumerState<_MainShell> {
 
   Future<void> _loadShift() async {
     try {
-      final resp = await widget.api.getCurrentShift(widget.cashierId);
-      if (mounted) setState(() => _currentShiftId = resp['ID'] as String?);
+      final shift = await context.read<ShiftService>().current(widget.cashierId);
+      if (mounted) {
+        setState(() => _currentShiftId = shift?['shift_id'] as String?);
+      }
     } on Exception catch (_) {
       // non-critical
     }

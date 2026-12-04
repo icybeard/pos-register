@@ -1,3 +1,4 @@
+import 'package:pos_system/core/utils/json_field.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -308,9 +309,9 @@ class _WidePinLayout extends ConsumerWidget {
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, i) {
                           final c = cashiers[i];
-                          final name = c['Name'] as String? ?? '';
-                          final role = c['Role'] as String? ?? 'cashier';
-                          final cashierId = c['ID'] as String? ?? '';
+                          final name = jsonString(c, 'name');
+                          final role = jsonString(c, 'role', 'cashier');
+                          final cashierId = jsonString(c, 'id');
                           final isSelected = selected == name || (selected == null && i == 0);
                           final shiftOpenedAt = openShifts[cashierId];
                           return GestureDetector(
@@ -783,9 +784,9 @@ class _GridFlavor extends ConsumerWidget {
                     }
                     if (i == cashiers.length + 1) return const _AddCashierTile();
                     final c = cashiers[i];
-                    final name = c['Name'] as String? ?? '';
-                    final role = c['Role'] as String? ?? 'cashier';
-                    final id = c['ID'] as String? ?? '';
+                    final name = jsonString(c, 'name');
+                    final role = jsonString(c, 'role', 'cashier');
+                    final id = jsonString(c, 'id');
                     final isSelected = selected == name;
                     // "ПОСЛЕДНИЙ" badge marks the most-recently-active cashier.
                     // Server contract: GET /api/cashiers returns the list sorted

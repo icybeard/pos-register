@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
+import 'package:provider/provider.dart';
 import '../../../services/api_client.dart';
+import '../../../services/sales/shift_service.dart';
 
 /// Hi-fi shift-open screen — section 02 in the design handoff.
 ///
@@ -54,22 +56,16 @@ class _ShiftScreenState extends State<ShiftScreen> {
   Future<void> _loadShift() async {
     setState(() => _loading = true);
     try {
-      final resp = await widget.api.getCurrentShift(widget.cashierId);
+      final resp = await context.read<ShiftService>().current(widget.cashierId);
+      if (!mounted) return;
       setState(() {
         _shift = resp;
-        _shiftNumber = resp['ShiftNumber']?.toString() ?? '—';
-        _expected = (resp['ExpectedCash'] as num?)?.toInt() ?? 0;
+        _shiftNumber = resp?['shift_number']?.toString() ?? '—';
+        _expected = (resp?['expected_cash_tiyin'] as num?)?.toInt() ?? 0;
         _loading = false;
       });
-    } on ApiException catch (e) {
-      if (e.statusCode == 404) {
-        setState(() {
-          _shift = null;
-          _loading = false;
-        });
-      }
     } on Exception catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -77,7 +73,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
     if (_submitting) return;
     setState(() => _submitting = true);
     try {
-      await widget.api.openShift(cashierId: widget.cashierId, cashStart: _total);
+      await context.read<ShiftService>().open(widget.cashierId, cashStartTiyin: _total);
       if (mounted) {
         await _loadShift();
         widget.onShiftChanged?.call();

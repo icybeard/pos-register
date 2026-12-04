@@ -68,6 +68,22 @@ void main() {
     expect(find.text('Новый кассир'), findsOneWidget);
   });
 
+  testWidgets('shows cashier names from the server snake_case list',
+      (tester) async {
+    // The central server sends `id` / `name` / `login` / `role`.
+    mockApi.onListCashiers = () async => {
+          'cashiers': [
+            {'id': 'c1', 'name': 'Алия', 'login': 'aliya', 'role': 'cashier'},
+          ],
+        };
+
+    await tester.pumpWidget(wrap(const PinScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Алия'), findsWidgets);
+  });
+
   testWidgets('tapping the admin tile pushes the owner login screen',
       (tester) async {
     // At least one cashier required — an empty list trips checkFirstRun's

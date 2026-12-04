@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
+import 'package:provider/provider.dart';
 import '../../../services/api_client.dart';
+import '../../../services/sales/shift_service.dart';
 import '../widgets/x_report_sheet.dart';
 
 /// Section 03 — shift close / Z-report screen.
@@ -36,10 +38,8 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
 
   Future<void> _load() async {
     try {
-      // Current shift is looked up via cashier. Backend exposes listOpenShifts
-      // if we need direct shift lookup, but getCurrentShift is sufficient here
-      // because the caller has just opened a shift (single-cashier terminal).
-      final s = await widget.api.getCurrentShift('');
+      // Shifts live in the register's own database (see ShiftService).
+      final s = await context.read<ShiftService>().byId(widget.shiftId);
       if (!mounted) return;
       setState(() {
         _shift = s;
@@ -55,7 +55,7 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
     if (_closing) return;
     setState(() => _closing = true);
     try {
-      await widget.api.closeShift(shiftId: widget.shiftId);
+      await context.read<ShiftService>().close(widget.shiftId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Смена закрыта, Z-отчёт отправлен в Webkassa')),
@@ -79,7 +79,7 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
         // covers in-shell pages only (POS / shift / products / etc.).
         HifiChrome(
           leading: BackButton(color: Colors.white, onPressed: () => Navigator.of(context).maybePop()),
-          shiftNumber: _shift == null ? 'Смена' : 'Смена №${_shift!['ShiftNumber'] ?? '—'}',
+          shiftNumber: _shift == null ? 'Смена' : 'Смена №${_shift!['shift_number'] ?? '—'}',
           cashierName: widget.cashierName,
         ),
         Expanded(
@@ -96,17 +96,17 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
 
   Widget _leftPane() {
     final s = _shift ?? {};
-    final sales = (s['TotalSales'] as num?)?.toInt() ?? 0;
-    final cash = (s['TotalCash'] as num?)?.toInt() ?? 0;
-    final card = (s['TotalCard'] as num?)?.toInt() ?? 0;
-    final qr = (s['TotalQR'] as num?)?.toInt() ?? 0;
-    final returns = (s['TotalReturns'] as num?)?.toInt() ?? 0;
-    final discount = (s['TotalDiscount'] as num?)?.toInt() ?? 0;
-    final parked = (s['ParkedCount'] as num?)?.toInt() ?? 0;
-    final openedDebts = (s['OpenDebts'] as num?)?.toInt() ?? 0;
-    final receiptCount = (s['ReceiptCount'] as num?)?.toInt() ?? 0;
-    final cashStart = (s['CashStart'] as num?)?.toInt() ?? 0;
-    final expected = cashStart + cash - returns;
+    final sales = (s['total_sales_tiyin'] as num?)?.toInt() ?? 0;
+    final cash = (s['total_cash_tiyin'] as num?)?.toInt() ?? 0;
+    final card = (s['total_card_tiyin'] as num?)?.toInt() ?? 0;
+    final qr = (s['total_qr_tiyin'] as num?)?.toInt() ?? 0;
+    final returns = (s['total_returns_tiyin'] as num?)?.toInt() ?? 0;
+    final discount = (s['total_discount_tiyin'] as num?)?.toInt() ?? 0;
+    final parked = (s['parked_count'] as num?)?.toInt() ?? 0;
+    final openedDebts = (s['open_debts'] as num?)?.toInt() ?? 0;
+    final receiptCount = (s['receipt_count'] as num?)?.toInt() ?? 0;
+    final cashStart = (s['cash_start_tiyin'] as num?)?.toInt() ?? 0;
+    final expected = (s['expected_cash_tiyin'] as num?)?.toInt() ?? cashStart + cash - returns;
 
     final kpis = <List<dynamic>>[
       ['Продажи за смену', '$receiptCount', Hifi.chrome],
@@ -167,10 +167,10 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
       }
     }
 
-    final opened = fmt(s['OpenedAt'] as String?);
+    final opened = fmt(s['opened_at'] as String?);
     if (opened == null) return 'Смена открыта';
     final now = DateTime.now();
-    final openedAt = DateTime.tryParse(s['OpenedAt'] as String? ?? '');
+    final openedAt = DateTime.tryParse(s['opened_at'] as String? ?? '');
     String dur = '';
     if (openedAt != null) {
       final diff = now.difference(openedAt);
