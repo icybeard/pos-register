@@ -665,7 +665,9 @@ class AuthController extends Notifier<AuthState> {
         tenantId: ws.tenantId,
         login: login,
         pin: pin,
-        deviceId: ws.workstationId,
+        // The device token carries the hardware device id (`did`), not the
+        // workstation id; the server rejects a mismatch.
+        deviceId: await _deviceIdStore.getOrCreate(),
       );
       final token = resp['access_token'] as String?;
       if (token == null || token.isEmpty) {
@@ -1082,7 +1084,7 @@ class AuthController extends Notifier<AuthState> {
         tenantId: tenantId,
         login: selectedLogin,
         pin: pin,
-        deviceId: _activeWorkstation?.workstationId,
+        deviceId: await _deviceIdStore.getOrCreate(),
       );
       try {
         await _api.session?.useUserSession(AuthTokens.fromJson(response));
