@@ -4,6 +4,7 @@ import '../../../core/utils/money.dart';
 import 'package:provider/provider.dart';
 import '../../../services/api_client.dart';
 import '../../../services/sales/shift_service.dart';
+import 'shift_close_screen.dart';
 
 /// Hi-fi shift-open screen — section 02 in the design handoff.
 ///
@@ -23,12 +24,14 @@ class ShiftScreen extends StatefulWidget {
   final String cashierId;
   final String cashierName;
   final VoidCallback? onShiftChanged;
+  final VoidCallback? onOpenPos;
   const ShiftScreen({
     super.key,
     required this.api,
     required this.cashierId,
     required this.cashierName,
     this.onShiftChanged,
+    this.onOpenPos,
   });
 
   @override
@@ -45,7 +48,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
   int _expected = 0;
   String _shiftNumber = '—';
 
-  int get _total => _counts.entries.fold(0, (s, e) => s + e.key * e.value);
+  /// Counted cash in tiyin. [denoms] are in tenge, so ×100 — the rows
+  /// already did this, the total did not (2 × 5 000 ₸ read as 100 ₸).
+  int get _total => _counts.entries.fold(0, (s, e) => s + e.key * 100 * e.value);
 
   @override
   void initState() {
@@ -78,7 +83,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
         await _loadShift();
         widget.onShiftChanged?.call();
       }
-    } on Exception catch (e) {
+    } on Object catch (e) {
+      // Object, not Exception: a disabled ShiftService throws StateError,
+      // which used to escape silently and leave the button doing nothing.
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
       }
@@ -137,14 +144,29 @@ class _ShiftScreenState extends State<ShiftScreen> {
               style: Hifi.ui(size: 13, color: const Color(0xFF837B6D))),
           const SizedBox(height: 24),
           FilledButton.icon(
-            onPressed: () => Navigator.of(context).pushReplacementNamed('/pos'),
+            // The app has no named routes: '/pos' used to throw. The shell
+            // owns page switching, so ask it.
+            onPressed: widget.onOpenPos,
             icon: const Icon(Icons.point_of_sale),
             label: const Text('Открыть кассу'),
-            style: FilledButton.styleFrom(backgroundColor: Hifi.chrome),
+            style: FilledButton.styleFrom(backgroundColor: Hifi.chrome, foregroundColor: Colors.white),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).pushNamed('/shift-close'),
+            onPressed: () async {
+              final id = _shift?['shift_id'] as String?;
+              if (id == null) return;
+              final closed = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => ShiftCloseScreen(
+                      api: widget.api, shiftId: id, cashierName: widget.cashierName),
+                ),
+              );
+              if (closed == true && mounted) {
+                await _loadShift();
+                widget.onShiftChanged?.call();
+              }
+            },
             icon: const Icon(Icons.lock_outline),
             label: const Text('Закрыть смену + Z-отчёт'),
           ),

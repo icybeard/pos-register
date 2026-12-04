@@ -33,6 +33,7 @@
   "roleAdmin": "Администратор",
   "roleSeniorCashier": "Старший кассир",
   "roleSeniorCashierShort": "Ст. кассир",
+  "roleManager": "Менеджер",
   "roleCashier": "Кассир",
   "cancel": "Отмена",
   "ok": "OK",

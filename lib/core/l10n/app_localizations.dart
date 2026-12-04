@@ -296,6 +296,12 @@ abstract class AppLocalizations {
   /// **'Ст. кассир'**
   String get roleSeniorCashierShort;
 
+  /// No description provided for @roleManager.
+  ///
+  /// In ru, this message translates to:
+  /// **'Менеджер'**
+  String get roleManager;
+
   /// No description provided for @roleCashier.
   ///
   /// In ru, this message translates to:

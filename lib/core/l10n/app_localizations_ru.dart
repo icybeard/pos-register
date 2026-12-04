@@ -108,6 +108,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get roleSeniorCashierShort => 'Ст. кассир';
 
   @override
+  String get roleManager => 'Менеджер';
+
+  @override
   String get roleCashier => 'Кассир';
 
   @override

@@ -245,6 +245,8 @@ class _PosAppState extends State<PosApp> {
   /// calls (cashier list, cashier-login) work across cashier-logout boundaries.
   late final AuthTokenStore _deviceTokenStore;
   late final WorkstationStore _workstationStore;
+  String? _activeStoreId;
+  bool _tenantReloadQueued = false;
   late final DeviceIdStore _deviceIdStore;
   late final LockoutStore _lockoutStore;
   late final StandaloneStore _standaloneStore;
@@ -355,13 +357,21 @@ class _PosAppState extends State<PosApp> {
   /// Best-effort load of the saved tenant + workstation ids. No-ops silently
   /// if the user hasn't logged in yet — the factories fall back to the legacy
   /// HTTP path when these are null, so this isn't blocking app boot.
-  Future<void> _loadTenantId() async {
+  Future<void> _loadTenantId([WorkstationInfo? known]) async {
     try {
-      final tokens = await _tokenStore.load();
-      if (tokens != null && mounted) {
+      final tokens = await _tokenStore.load().catchError((Object _) => null);
+      // A cashier's PIN-login tokens carry no workstation id; the register's
+      // own activation record does. Without it sales and shifts stay
+      // disabled for every cashier session.
+      final ws = known ??
+          await _workstationStore.load().catchError((Object _) => null);
+      final tenantId = tokens?.tenantId ?? ws?.tenantId;
+      final workstationId = tokens?.workstationId ?? ws?.workstationId;
+      if (tenantId != null && mounted) {
         setState(() {
-          _activeTenantId = tokens.tenantId;
-          _activeWorkstationId = tokens.workstationId;
+          _activeTenantId = tenantId;
+          _activeWorkstationId = workstationId;
+          _activeStoreId = ws?.storeId;
           // Rebuild the guards bundle once we know the tenant — happens
           // exactly once per login, not per widget rebuild.
           _salesGuards = _buildSalesGuards();
@@ -429,6 +439,7 @@ class _PosAppState extends State<PosApp> {
                 _db,
                 tenantId: _activeTenantId!,
                 workstationId: _activeWorkstationId!,
+                storeId: _activeStoreId,
               );
 
     return MultiProvider(
@@ -527,6 +538,18 @@ class _PosAppState extends State<PosApp> {
                     body: Center(child: CircularProgressIndicator()));
               }
               if (state is AuthAuthenticated) {
+                // Activated and signed in during this run: pick up the
+                // tenant / workstation now, not only at the next boot.
+                if (_activeWorkstationId == null && !_tenantReloadQueued) {
+                  _tenantReloadQueued = true;
+                  final known = ref
+                      .read(authControllerProvider.notifier)
+                      .activeWorkstation;
+                  WidgetsBinding.instance.addPostFrameCallback((_) async {
+                    await _loadTenantId(known);
+                    _tenantReloadQueued = false;
+                  });
+                }
                 return _MainShell(
                   api: _apiClient,
                   db: _db,
@@ -1038,7 +1061,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
 
   Widget _buildPage(_PageId page) => switch (page) {
     _PageId.pos      => PosScreen(shiftId: _currentShiftId, cashierId: widget.cashierId, role: widget.role),
-    _PageId.shift    => ShiftScreen(api: widget.api, cashierId: widget.cashierId, cashierName: widget.cashierName, onShiftChanged: _loadShift),
+    _PageId.shift    => ShiftScreen(api: widget.api, cashierId: widget.cashierId, cashierName: widget.cashierName, onShiftChanged: _loadShift, onOpenPos: () => setState(() => _currentPage = _PageId.pos)),
     _PageId.products => ProductsScreen(
       api: widget.api,
       // T4.4c: factory picks drift vs. legacy HTTP based on FeatureFlags.

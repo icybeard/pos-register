@@ -857,19 +857,23 @@ class _TabletActionStrip extends ConsumerWidget {
     final sales = ref.read(salesControllerProvider.notifier);
     final disabled = state.items.isEmpty;
     final panel = _CartActionPanel(shiftId: shiftId, cashierId: cashierId, role: role);
-    final tiles = panel._buildTiles(context, ref, state).take(8).toList();
+    // All tiles, as on the wide layout: dropping the tail used to hide the
+    // X / Z reports, cash in / out and settings on a 1024×768 register.
+    final tiles = panel._buildTiles(context, ref, state);
     return Container(
       color: Hifi.chrome,
       padding: const EdgeInsets.all(10),
       child: Column(children: [
-        GridView.count(
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 4,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.6,
-          children: [for (final t in tiles) SizedBox(height: 60, child: t)],
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 6,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            mainAxisExtent: 52,
+          ),
+          children: tiles,
         ),
         const SizedBox(height: 8),
         Row(children: [
@@ -880,6 +884,17 @@ class _TabletActionStrip extends ConsumerWidget {
               label: 'Отмена',
               variant: HifiTileVariant.red,
               onTap: disabled ? null : sales.clearCart,
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 120,
+            height: 72,
+            child: ActionTile(
+              label: 'Скидка',
+              hotkey: 'F7',
+              variant: HifiTileVariant.yellow,
+              onTap: disabled ? null : () => panel._openDiscountDialog(context, ref, state),
             ),
           ),
           const SizedBox(width: 8),

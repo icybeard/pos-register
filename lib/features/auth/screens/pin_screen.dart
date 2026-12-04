@@ -426,6 +426,7 @@ String _roleLabel(AppLocalizations l, String role) => switch (role) {
   'owner' => l.roleOwner,
   'admin' => l.roleAdmin,
   'senior_cashier' => l.roleSeniorCashier,
+  'manager' => l.roleManager,
   _ => l.roleCashier,
 };
 
@@ -835,6 +836,7 @@ class _GridFlavor extends ConsumerWidget {
                 onPressed: selected == null ? null : onSwitchToPin,
                 style: FilledButton.styleFrom(
                   backgroundColor: Hifi.chrome,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
                 child: Padding(
@@ -893,8 +895,10 @@ class _CashierGridTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Explicit colour: the inherited theme colour is pale on
+                  // the white tile and made names hard to read.
                   Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: Hifi.ui(size: 14, weight: FontWeight.w700)),
+                      style: Hifi.ui(size: 14, weight: FontWeight.w700, color: Hifi.chrome)),
                   const SizedBox(height: 2),
                   Text(role, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: Hifi.ui(size: 11, color: const Color(0xFF837B6D))),
