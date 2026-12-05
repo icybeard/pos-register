@@ -547,9 +547,9 @@
   "cashiersPinConfirm": "Подтвердите PIN",
   "cashiersResetPin": "Сбросить PIN",
   "cashiersResetPinSuccess": "PIN сброшен",
-  "cashiersRoleAdminDesc": "Полный доступ кроме владельца",
-  "cashiersRoleCashierDesc": "Только продажи и смены",
-  "cashiersRoleSeniorDesc": "Кассир + возвраты и скидки",
+  "cashiersRoleAdminDesc": "Всё, кроме прав владельца: товары, персонал, отчёты",
+  "cashiersRoleCashierDesc": "Продажи и смена. Возврат и скидка — с PIN старшего",
+  "cashiersRoleSeniorDesc": "Кассир + возвраты и скидки сам, подтверждает их кассирам",
   "debtsOverdue": "Просрочено",
   "debtsRemainingAmount": "Остаток к погашению",
   "debtsDaysSuffix": "{days, plural, one{{days} день} few{{days} дня} many{{days} дней} other{{days} дня}}",
@@ -753,5 +753,311 @@
   "standaloneStart": "Начать работу",
   "standaloneBackToConnect": "Назад — подключить к платформе",
   "syncStandalone": "Автономно",
-  "standaloneStoreDefault": "Мой магазин"
+  "standaloneStoreDefault": "Мой магазин",
+  "returnsTitle": "Возврат",
+  "returnsSearchHint": "Номер чека или скан QR чека",
+  "returnsEmptyTitle": "Найдите чек для возврата",
+  "returnsEmptyHint": "Введите № чека или отсканируйте QR",
+  "returnsNotFound": "Чек не найден за последние 30 дней",
+  "returnsCreditSale": "Это продажа в долг — погасите её через «Долги»",
+  "returnsNothingLeft": "По этому чеку уже всё возвращено",
+  "returnsNothingPicked": "Отметьте, что возвращают",
+  "returnsTooMuch": "Столько уже не вернуть — найдите чек заново",
+  "returnsNotEnoughCash": "В кассе меньше наличных, чем сумма возврата",
+  "returnsFailed": "Не удалось оформить возврат. Попробуйте ещё раз.",
+  "returnsReceiptHeader": "Чек №{number} · {time}",
+  "@returnsReceiptHeader": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsPieces": "шт",
+  "returnsBought": "куплено: {qty}",
+  "@returnsBought": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsBoughtAndReturned": "куплено: {qty} · уже вернули: {returned}",
+  "@returnsBoughtAndReturned": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "returned": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsColName": "Наименование",
+  "returnsColQty": "Вернуть",
+  "returnsColSum": "Сумма",
+  "returnsPositions": "К возврату: {count} поз.",
+  "@returnsPositions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "returnsTotal": "Итого возврат",
+  "returnsSelectAll": "Выбрать всё",
+  "returnsClearAll": "Снять всё",
+  "returnsNewSearch": "Искать чек",
+  "returnsAction": "Возврат",
+  "returnsConfirmTitle": "Подтвердить возврат",
+  "returnsConfirmBody": "Выдайте покупателю {amount} наличными. Товар вернётся на остаток.",
+  "@returnsConfirmBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsApprovalReason": "Возврат на сумму {amount}",
+  "@returnsApprovalReason": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsDone": "Возврат оформлен: {amount}",
+  "@returnsDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cartColName": "Наименование",
+  "cartColQty": "Кол-во",
+  "cartColPrice": "Цена",
+  "cartColTotal": "Сумма",
+  "cartQtyTitle": "Количество",
+  "cartTotal": "ИТОГО",
+  "posPay": "ОПЛАТА",
+  "posDiscount": "Скидка",
+  "posNew": "＋ Новый",
+  "posPark": "Отложить",
+  "posParked": "Открытые",
+  "posSearch": "Поиск",
+  "posReturn": "Возврат",
+  "posDebts": "Долги",
+  "posShortageLine": "{name} — {requested} при остатке {onHand}",
+  "@posShortageLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "requested": {
+        "type": "String"
+      },
+      "onHand": {
+        "type": "String"
+      }
+    }
+  },
+  "posShortageReason": "Продажа ниже остатка: {parts}",
+  "@posShortageReason": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "posDiscountApprovalReason": "Скидка на чек",
+  "posDiscountTitle": "Скидка на чек",
+  "posApply": "Применить",
+  "posParkedTitle": "Отложенные чеки",
+  "posParkedLine": "{count} поз. — {amount}",
+  "@posParkedLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "posSearchTitle": "Поиск товара",
+  "posDeposited": "Внесено: {amount}",
+  "@posDeposited": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "posWithdrawn": "Изъято: {amount}",
+  "@posWithdrawn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "posCashMoveTooMuch": "Сумма больше, чем наличных в кассе",
+  "posCashMoveFailed": "Не удалось провести операцию. Попробуйте ещё раз.",
+  "debtsSearchHint": "Имя / телефон",
+  "debtsNone": "Нет должников",
+  "debtsPickClient": "Выберите клиента",
+  "debtsLastOp": "{phone} · последняя операция {date}",
+  "@debtsLastOp": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsBalance": "ДОЛГ",
+  "debtsNoHistory": "Нет операций",
+  "debtsColDate": "ДАТА",
+  "debtsColOp": "ОПЕРАЦИЯ",
+  "debtsColSum": "СУММА",
+  "debtsEntrySale": "Продажа в долг",
+  "debtsEntryPayment": "Погашение",
+  "debtsToday": "сегодня",
+  "debtsDaysAgo": "{days} дн.",
+  "@debtsDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "debtsPayFor": "Погасить {name} · {amount}",
+  "@debtsPayFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsPayAccept": "Принять",
+  "debtsPayTooMuch": "Это больше долга ({amount})",
+  "@debtsPayTooMuch": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsPayFailed": "Не удалось провести погашение. Проверьте связь с сервером.",
+  "debtsPayPartial": "Принято только {amount} — остальное не прошло, попробуйте ещё раз",
+  "@debtsPayPartial": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsDrawerFailed": "Погашение записано, но сумма не попала в кассу. Внесите {amount} вручную.",
+  "@debtsDrawerFailed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsLoadFailed": "Не удалось загрузить долги. Проверьте связь с сервером.",
+  "debtsRetry": "Повторить",
+  "debtsClose": "Закрыть",
+  "debtsRefresh": "Обновить",
+  "debtsOverdueOnly": "Старше 14 дней",
+  "debtsShowAll": "Все должники",
+  "debtsPayButton": "Погасить долг",
+  "debtsPaidFrom": "Принято {amount} от {name}",
+  "@debtsPaidFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "auditOpInsert": "Создание",
+  "auditOpUpdate": "Изменение",
+  "auditOpDelete": "Удаление",
+  "auditEntityProduct": "Товар",
+  "auditEntityReceipt": "Чек",
+  "auditEntityShift": "Смена",
+  "auditEntityDebt": "Долг",
+  "auditEntityDebtPayment": "Оплата долга",
+  "auditEntityClient": "Клиент",
+  "auditEntityUser": "Сотрудник",
+  "auditEntityCategory": "Категория",
+  "auditEntityGoodsReceipt": "Приёмка товара",
+  "auditEntitySupplier": "Поставщик",
+  "auditEntityStockMovement": "Движение товара",
+  "auditWhen": "Время",
+  "auditWho": "Кто",
+  "auditObject": "Объект",
+  "auditSystem": "система",
+  "auditBefore": "Было",
+  "auditAfter": "Стало",
+  "auditLoadFailed": "Не удалось загрузить журнал. Проверьте связь с сервером.",
+  "deliveryFailed": "Не удалось провести приёмку. Проверьте связь с сервером.",
+  "deliveryCreateProductFailed": "Не удалось создать товар. Проверьте поля и связь.",
+  "deliveryCreateSupplierFailed": "Не удалось добавить поставщика.",
+  "deliveryReceiptLines": "Приёмка · {count} поз.",
+  "@deliveryReceiptLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errNoConnection": "Нет связи с сервером. Проверьте интернет.",
+  "errForbidden": "Недостаточно прав для этого действия.",
+  "errNotFound": "Не найдено — возможно, уже удалено.",
+  "errConflict": "Данные уже изменились. Обновите и повторите.",
+  "errInvalid": "Проверьте введённые данные.",
+  "errServer": "Ошибка сервера. Попробуйте позже.",
+  "errUnknown": "Что-то пошло не так. Попробуйте ещё раз.",
+  "cashiersRoleManagerDesc": "Как старший кассир; в админ-панели — товары и приёмка",
+  "syncOnline": "В СЕТИ",
+  "syncOffline": "НЕТ СЕТИ",
+  "syncOfflineQueued": "НЕТ СЕТИ · {count}",
+  "@syncOfflineQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncQueued": "ОЧЕРЕДЬ · {count}",
+  "@syncQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncStale": "СТАРЫЕ ДАННЫЕ",
+  "syncStuck": "ЗАСТРЯЛО · {count}",
+  "@syncStuck": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNever": "НЕ СИНХР."
 }

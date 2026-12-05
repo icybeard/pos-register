@@ -5,7 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../services/api_client.dart';
 import '../../../services/sales/shift_service.dart';
 import '../widgets/x_report_sheet.dart';
-import 'returns_screen.dart';
+import '../../../core/utils/friendly_error.dart';
+import '../../../core/l10n/app_localizations.dart';
 
 /// Section 03 — shift close / Z-report screen.
 ///
@@ -64,7 +65,7 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
       Navigator.of(context).pop(true);
     } on Exception catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
     } finally {
       if (mounted) setState(() => _closing = false);
     }
@@ -116,7 +117,7 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
       ['Kaspi / Halyk', Money.formatTenge(card + qr), Hifi.success],
       ['Возвраты', '−${Money.formatTenge(returns)}', Hifi.danger],
       ['Скидки', '−${Money.formatTenge(discount)}', Hifi.warn],
-      ['Отложенные', '$parked', const Color(0xFF837B6D)],
+      ['Отложенные', '$parked', const Color(0xFF6B6457)],
       ['Долги открыты', '$openedDebts', Hifi.warn],
     ];
 
@@ -148,7 +149,7 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('Ожидаемо в кассе', style: Hifi.ui(size: 11, color: const Color(0xFF837B6D))),
+            Text('Ожидаемо в кассе', style: Hifi.ui(size: 11, color: const Color(0xFF6B6457))),
             Text(Money.formatTenge(expected), style: Hifi.mono(size: 28, weight: FontWeight.w700, color: Hifi.chrome)),
           ]),
         ),
@@ -189,7 +190,7 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(label.toUpperCase(), style: Hifi.ui(size: 10, color: const Color(0xFF837B6D)).copyWith(letterSpacing: 0.5)),
+        Text(label.toUpperCase(), style: Hifi.ui(size: 10, color: const Color(0xFF6B6457)).copyWith(letterSpacing: 0.5)),
         const SizedBox(height: 2),
         Text(value, style: Hifi.mono(size: 16, weight: FontWeight.w700, color: color), maxLines: 1, overflow: TextOverflow.ellipsis),
       ]),
@@ -201,7 +202,7 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
       return Container(
         decoration: BoxDecoration(border: Border.all(color: Hifi.border), borderRadius: BorderRadius.circular(4)),
         child: Center(
-          child: Text('Нет операций за смену', style: Hifi.ui(size: 13, color: const Color(0xFFA59C8B))),
+          child: Text('Нет операций за смену', style: Hifi.ui(size: 13, color: const Color(0xFF736B5E))),
         ),
       );
     }
@@ -270,21 +271,9 @@ class _ShiftCloseScreenState extends State<ShiftCloseScreen> {
           cashierName: widget.cashierName,
         ),
       ),
-      const ActionTile(label: 'Пересчёт', hotkey: 'F3'),
-      const ActionTile(label: 'Инкассация'),
-      const ActionTile(label: 'Журнал', hotkey: 'F4'),
-      ActionTile(
-        label: 'Возвраты',
-        // The till has no named routes — pushNamed('/returns') threw.
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ReturnsScreen(api: widget.api, cashierName: widget.cashierName),
-        )),
-      ),
-      const ActionTile(label: 'Отложенные'),
-      const ActionTile(label: 'Экспорт .csv'),
-      const ActionTile(label: 'Email отчёт'),
-      const ActionTile(label: 'Фискал. отчёт'),
-      const ActionTile(label: 'Тех. перерыв'),
+      // Пересчёт, Инкассация, Журнал, Отложенные, Экспорт .csv, Email отчёт,
+      // Фискал. отчёт and Тех. перерыв were tiles with no action. They are
+      // left off until built. Returns are taken on the sale screen (Возврат).
     ];
     return ActionGridPanel(
       tiles: tiles,

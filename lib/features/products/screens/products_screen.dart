@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../services/api_client.dart';
 import '../../../services/products/product_catalog_service.dart';
+import '../../../core/utils/friendly_error.dart';
 
 class ProductsScreen extends StatefulWidget {
   final ApiClient api;
@@ -354,7 +355,7 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
       );
     } on Exception catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
       }
     }
   }
@@ -383,7 +384,7 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
         if (mounted) await _load();
       } on Exception catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
         }
       }
     }
@@ -441,7 +442,7 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     Text(l.productsMargin, style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600)),
                     Text('$margin%', style: TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700,
-                      color: margin > 0 ? const Color(0xFF226E47) : const Color(0xFFB6781A))),
+                      color: margin > 0 ? const Color(0xFF226E47) : const Color(0xFF8A5A12))),
                   ]),
                 );
               }),
@@ -484,7 +485,7 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
                       } on Exception catch (e) {
                         if (ctx.mounted) setDialogState(() => submitting = false);
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
                         }
                       }
                     },
@@ -636,29 +637,25 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
             ElevatedButton(
               onPressed: () async {
                 final price = ((double.tryParse(priceC.text) ?? 0) * 100).round();
-                await widget.api.createProduct({
-                  'id': 'p-${DateTime.now().millisecondsSinceEpoch}',
-                  'name': nameC.text,
-                  'name_kz': nameKZ,
-                  'barcode_gtin': barcodeC.text,
-                  'ntin': ntin,
-                  'sale_unit': isWeighted ? 'kg' : 'pcs',
-                  'sale_price': price,
-                  'is_weighted': isWeighted,
-                  // Locked invariant: KZ retail uses 12% (standard) or 0%
-                  // (zero-rated) — never 10% or 20%. Standard VAT is the
-                  // default for new products; user can edit later for
-                  // zero-rated items via the edit dialog (P2).
-                  'vat_rate': AppConstants.vatRateStandard,
-                  'is_active': true,
-                  // device_id pulled from DeviceIdStore in pos-register's
-                  // boot path; for products created via the admin-style
-                  // dialog here we don't have a workstation context, so
-                  // 'local-001' is a placeholder until the products screen
-                  // gains real owner-flow wiring (P2). The server stamps
-                  // the actual creator from the JWT regardless.
-                  'device_id': 'local-001',
-                });
+                final messenger = ScaffoldMessenger.of(context);
+                if (nameC.text.trim().isEmpty) return;
+                try {
+                  await widget.api.createProduct(
+                    name: nameC.text,
+                    nameKz: nameKZ,
+                    barcodeGtin: barcodeC.text,
+                    ntin: ntin,
+                    isWeighted: isWeighted,
+                    salePriceTiyin: price,
+                    // KZ retail VAT is 12% or 0%; new products start at the
+                    // standard rate and are edited later for zero-rated items.
+                    vatRate: AppConstants.vatRateStandard,
+                  );
+                } on Exception catch (e) {
+                  debugPrint('ProductsScreen create failed: $e');
+                  messenger.showSnackBar(SnackBar(content: Text(l.deliveryCreateProductFailed)));
+                  return;
+                }
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (mounted) await _load();
               },

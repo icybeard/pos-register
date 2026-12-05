@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/feature_flags.dart';
@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/num_pad.dart';
+import '../../../data/repositories/client_repository.dart';
 import '../../../services/api_client.dart';
 
 enum PaymentMethod { cash, card, kaspiQR, mixed, debt }
@@ -111,14 +112,34 @@ class _PaymentScreenState extends State<PaymentScreen> {
     });
   }
 
+  /// Clients for a credit sale. The register's own copy (synced from the
+  /// server, works offline) comes first; the API is the fallback for a till
+  /// that has no local database yet. Rows are normalised to id / name / phone.
   Future<void> _loadClients() async {
-    if (widget.api == null) return;
+    final local = context.read<ClientRepository?>();
     setState(() => _loadingClients = true);
     try {
-      final resp = await widget.api!.listClients();
-      final clients = (resp['clients'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      List<Map<String, dynamic>> clients;
+      if (local != null) {
+        clients = (await local.all())
+            .map((c) => <String, dynamic>{'id': c.id, 'name': c.name, 'phone': c.phone ?? ''})
+            .toList();
+      } else if (widget.api != null) {
+        final resp = await widget.api!.listClients();
+        clients = ((resp['clients'] as List?) ?? const [])
+            .cast<Map<String, dynamic>>()
+            .map((c) => <String, dynamic>{
+                  'id': c['id'] as String? ?? '',
+                  'name': c['name'] as String? ?? '',
+                  'phone': c['phone'] as String? ?? '',
+                })
+            .toList();
+      } else {
+        clients = const [];
+      }
       if (mounted) setState(() { _clients = clients; _loadingClients = false; });
-    } on Exception catch (_) {
+    } on Object catch (e) {
+      debugPrint('[PaymentScreen] clients failed to load: $e');
       if (mounted) setState(() => _loadingClients = false);
     }
   }
@@ -279,8 +300,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
       'card': 0,
       'qr': 0,
       'change': 0,
-      'client_id': _selectedClient!['ID'] as String? ?? '',
-      'client_name': _selectedClient!['Name'] as String? ?? '',
+      'debt': widget.totalTiyin,
+      'client_id': _selectedClient!['id'] as String? ?? '',
+      'client_name': _selectedClient!['name'] as String? ?? '',
     });
   }
 
@@ -453,7 +475,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     child: SizedBox(height: 60, width: double.infinity, child: ElevatedButton(
                       onPressed: _canPay ? _pay : null,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _method == PaymentMethod.debt ? const Color(0xFFB6781A) : Hifi.tilePay,
+                        backgroundColor: _method == PaymentMethod.debt ? const Color(0xFF8A5A12) : Hifi.tilePay,
                         foregroundColor: Colors.white,
                         disabledBackgroundColor: Hifi.tilePay.withValues(alpha: 0.25),
                         disabledForegroundColor: Colors.white.withValues(alpha: 0.4),
@@ -508,7 +530,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         else
           _DebtClientList(
             clients: _clients,
-            selectedId: _selectedClient?['ID'] as String?,
+            selectedId: _selectedClient?['id'] as String?,
             onSelect: (Map<String, dynamic> client) => setState(() => _selectedClient = client),
           ),
       ]),
@@ -833,9 +855,9 @@ class _DebtClientList extends StatelessWidget {
     return Column(
       children: List.generate(clients.length, (i) {
         final client = clients[i];
-        final name = client['Name'] as String? ?? '';
-        final phone = client['Phone'] as String? ?? '';
-        final isSelected = selectedId != null && selectedId == (client['ID'] as String?);
+        final name = client['name'] as String? ?? '';
+        final phone = client['phone'] as String? ?? '';
+        final isSelected = selectedId != null && selectedId == (client['id'] as String?);
         return Padding(
           padding: EdgeInsets.only(bottom: i < clients.length - 1 ? 8 : 0),
           child: GestureDetector(

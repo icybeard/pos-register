@@ -1089,13 +1089,16 @@ class AppLocalizationsKk extends AppLocalizations {
   String get cashiersResetPinSuccess => 'PIN қалпына келтірілді';
 
   @override
-  String get cashiersRoleAdminDesc => 'Иеленушіден басқа толық қол жеткізу';
+  String get cashiersRoleAdminDesc =>
+      'Иесінің құқықтарынан басқасының бәрі: тауарлар, қызметкерлер, есептер';
 
   @override
-  String get cashiersRoleCashierDesc => 'Тек сатылым және ауысым';
+  String get cashiersRoleCashierDesc =>
+      'Сатылым және ауысым. Қайтару мен жеңілдік — аға қызметкердің PIN-імен';
 
   @override
-  String get cashiersRoleSeniorDesc => 'Кассир + қайтарулар мен жеңілдіктер';
+  String get cashiersRoleSeniorDesc =>
+      'Кассир + қайтару мен жеңілдікті өзі жасайды, кассирлерге растайды';
 
   @override
   String get debtsOverdue => 'Мерзімі өткен';
@@ -1588,4 +1591,425 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get standaloneStoreDefault => 'Менің дүкенім';
+
+  @override
+  String get returnsTitle => 'Қайтару';
+
+  @override
+  String get returnsSearchHint => 'Чек нөмірі немесе QR сканері';
+
+  @override
+  String get returnsEmptyTitle => 'Қайтару үшін чекті табыңыз';
+
+  @override
+  String get returnsEmptyHint => 'Чек нөмірін енгізіңіз немесе QR сканерлеңіз';
+
+  @override
+  String get returnsNotFound => 'Соңғы 30 күнде мұндай чек жоқ';
+
+  @override
+  String get returnsCreditSale =>
+      'Бұл қарызға сатылған — «Қарыздар» арқылы өтеңіз';
+
+  @override
+  String get returnsNothingLeft => 'Бұл чек бойынша бәрі қайтарылған';
+
+  @override
+  String get returnsNothingPicked => 'Не қайтарылатынын белгілеңіз';
+
+  @override
+  String get returnsTooMuch =>
+      'Мұнша қайтару мүмкін емес — чекті қайта іздеңіз';
+
+  @override
+  String get returnsNotEnoughCash =>
+      'Кассадағы қолма-қол ақша қайтару сомасынан аз';
+
+  @override
+  String get returnsFailed =>
+      'Қайтаруды рәсімдеу мүмкін болмады. Қайталап көріңіз.';
+
+  @override
+  String returnsReceiptHeader(int number, String time) {
+    return '№$number чек · $time';
+  }
+
+  @override
+  String get returnsPieces => 'дана';
+
+  @override
+  String returnsBought(String qty) {
+    return 'сатып алынды: $qty';
+  }
+
+  @override
+  String returnsBoughtAndReturned(String qty, String returned) {
+    return 'сатып алынды: $qty · қайтарылды: $returned';
+  }
+
+  @override
+  String get returnsColName => 'Атауы';
+
+  @override
+  String get returnsColQty => 'Қайтару';
+
+  @override
+  String get returnsColSum => 'Сома';
+
+  @override
+  String returnsPositions(int count) {
+    return 'Қайтаруға: $count тауар';
+  }
+
+  @override
+  String get returnsTotal => 'Барлық қайтару';
+
+  @override
+  String get returnsSelectAll => 'Барлығын таңдау';
+
+  @override
+  String get returnsClearAll => 'Барлығын алып тастау';
+
+  @override
+  String get returnsNewSearch => 'Чекті іздеу';
+
+  @override
+  String get returnsAction => 'Қайтару';
+
+  @override
+  String get returnsConfirmTitle => 'Қайтаруды растау';
+
+  @override
+  String returnsConfirmBody(String amount) {
+    return 'Сатып алушыға $amount қолма-қол беріңіз. Тауар қалдыққа қайтады.';
+  }
+
+  @override
+  String returnsApprovalReason(String amount) {
+    return '$amount сомасына қайтару';
+  }
+
+  @override
+  String returnsDone(String amount) {
+    return 'Қайтару рәсімделді: $amount';
+  }
+
+  @override
+  String get cartColName => 'Атауы';
+
+  @override
+  String get cartColQty => 'Саны';
+
+  @override
+  String get cartColPrice => 'Бағасы';
+
+  @override
+  String get cartColTotal => 'Сома';
+
+  @override
+  String get cartQtyTitle => 'Саны';
+
+  @override
+  String get cartTotal => 'БАРЛЫҒЫ';
+
+  @override
+  String get posPay => 'ТӨЛЕМ';
+
+  @override
+  String get posDiscount => 'Жеңілдік';
+
+  @override
+  String get posNew => '＋ Жаңа';
+
+  @override
+  String get posPark => 'Кейінге қалдыру';
+
+  @override
+  String get posParked => 'Ашық чектер';
+
+  @override
+  String get posSearch => 'Іздеу';
+
+  @override
+  String get posReturn => 'Қайтару';
+
+  @override
+  String get posDebts => 'Қарыздар';
+
+  @override
+  String posShortageLine(String name, String requested, String onHand) {
+    return '$name — $requested, қалдық $onHand';
+  }
+
+  @override
+  String posShortageReason(String parts) {
+    return 'Қалдықтан көп сату: $parts';
+  }
+
+  @override
+  String get posDiscountApprovalReason => 'Чекке жеңілдік';
+
+  @override
+  String get posDiscountTitle => 'Чекке жеңілдік';
+
+  @override
+  String get posApply => 'Қолдану';
+
+  @override
+  String get posParkedTitle => 'Кейінге қалдырылған чектер';
+
+  @override
+  String posParkedLine(int count, String amount) {
+    return '$count тауар — $amount';
+  }
+
+  @override
+  String get posSearchTitle => 'Тауарды іздеу';
+
+  @override
+  String posDeposited(String amount) {
+    return 'Салынды: $amount';
+  }
+
+  @override
+  String posWithdrawn(String amount) {
+    return 'Алынды: $amount';
+  }
+
+  @override
+  String get posCashMoveTooMuch => 'Сома кассадағы қолма-қол ақшадан көп';
+
+  @override
+  String get posCashMoveFailed =>
+      'Операцияны жүргізу мүмкін болмады. Қайталап көріңіз.';
+
+  @override
+  String get debtsSearchHint => 'Аты / телефоны';
+
+  @override
+  String get debtsNone => 'Борышкерлер жоқ';
+
+  @override
+  String get debtsPickClient => 'Клиентті таңдаңыз';
+
+  @override
+  String debtsLastOp(String phone, String date) {
+    return '$phone · соңғы операция $date';
+  }
+
+  @override
+  String get debtsBalance => 'ҚАРЫЗ';
+
+  @override
+  String get debtsNoHistory => 'Операциялар жоқ';
+
+  @override
+  String get debtsColDate => 'КҮНІ';
+
+  @override
+  String get debtsColOp => 'ОПЕРАЦИЯ';
+
+  @override
+  String get debtsColSum => 'СОМА';
+
+  @override
+  String get debtsEntrySale => 'Қарызға сату';
+
+  @override
+  String get debtsEntryPayment => 'Өтеу';
+
+  @override
+  String get debtsToday => 'бүгін';
+
+  @override
+  String debtsDaysAgo(int days) {
+    return '$days күн';
+  }
+
+  @override
+  String debtsPayFor(String name, String amount) {
+    return '$name өтеу · $amount';
+  }
+
+  @override
+  String get debtsPayAccept => 'Қабылдау';
+
+  @override
+  String debtsPayTooMuch(String amount) {
+    return 'Бұл қарыздан көп ($amount)';
+  }
+
+  @override
+  String get debtsPayFailed =>
+      'Өтеуді жүргізу мүмкін болмады. Сервермен байланысты тексеріңіз.';
+
+  @override
+  String debtsPayPartial(String amount) {
+    return 'Тек $amount қабылданды — қалғаны өтпеді, қайталап көріңіз';
+  }
+
+  @override
+  String debtsDrawerFailed(String amount) {
+    return 'Өтеу жазылды, бірақ сома кассаға түспеді. $amount қолмен салыңыз.';
+  }
+
+  @override
+  String get debtsLoadFailed =>
+      'Қарыздарды жүктеу мүмкін болмады. Сервермен байланысты тексеріңіз.';
+
+  @override
+  String get debtsRetry => 'Қайталау';
+
+  @override
+  String get debtsClose => 'Жабу';
+
+  @override
+  String get debtsRefresh => 'Жаңарту';
+
+  @override
+  String get debtsOverdueOnly => '14 күннен ескі';
+
+  @override
+  String get debtsShowAll => 'Барлық борышкерлер';
+
+  @override
+  String get debtsPayButton => 'Қарызды өтеу';
+
+  @override
+  String debtsPaidFrom(String amount, String name) {
+    return '$name: $amount қабылданды';
+  }
+
+  @override
+  String get auditOpInsert => 'Құру';
+
+  @override
+  String get auditOpUpdate => 'Өзгерту';
+
+  @override
+  String get auditOpDelete => 'Жою';
+
+  @override
+  String get auditEntityProduct => 'Тауар';
+
+  @override
+  String get auditEntityReceipt => 'Чек';
+
+  @override
+  String get auditEntityShift => 'Ауысым';
+
+  @override
+  String get auditEntityDebt => 'Қарыз';
+
+  @override
+  String get auditEntityDebtPayment => 'Қарыз төлемі';
+
+  @override
+  String get auditEntityClient => 'Клиент';
+
+  @override
+  String get auditEntityUser => 'Қызметкер';
+
+  @override
+  String get auditEntityCategory => 'Санат';
+
+  @override
+  String get auditEntityGoodsReceipt => 'Тауар қабылдау';
+
+  @override
+  String get auditEntitySupplier => 'Жеткізуші';
+
+  @override
+  String get auditEntityStockMovement => 'Тауар қозғалысы';
+
+  @override
+  String get auditWhen => 'Уақыт';
+
+  @override
+  String get auditWho => 'Кім';
+
+  @override
+  String get auditObject => 'Нысан';
+
+  @override
+  String get auditSystem => 'жүйе';
+
+  @override
+  String get auditBefore => 'Бұрын';
+
+  @override
+  String get auditAfter => 'Кейін';
+
+  @override
+  String get auditLoadFailed =>
+      'Журналды жүктеу мүмкін болмады. Сервермен байланысты тексеріңіз.';
+
+  @override
+  String get deliveryFailed =>
+      'Қабылдауды жүргізу мүмкін болмады. Сервермен байланысты тексеріңіз.';
+
+  @override
+  String get deliveryCreateProductFailed =>
+      'Тауарды құру мүмкін болмады. Өрістерді және байланысты тексеріңіз.';
+
+  @override
+  String get deliveryCreateSupplierFailed => 'Жеткізушіні қосу мүмкін болмады.';
+
+  @override
+  String deliveryReceiptLines(int count) {
+    return 'Қабылдау · $count тауар';
+  }
+
+  @override
+  String get errNoConnection =>
+      'Сервермен байланыс жоқ. Интернетті тексеріңіз.';
+
+  @override
+  String get errForbidden => 'Бұл әрекетке құқық жеткіліксіз.';
+
+  @override
+  String get errNotFound => 'Табылмады — мүмкін, жойылған.';
+
+  @override
+  String get errConflict => 'Деректер өзгерген. Жаңартып, қайталаңыз.';
+
+  @override
+  String get errInvalid => 'Енгізілген деректерді тексеріңіз.';
+
+  @override
+  String get errServer => 'Сервер қатесі. Кейінірек көріңіз.';
+
+  @override
+  String get errUnknown => 'Бірдеңе дұрыс болмады. Қайталап көріңіз.';
+
+  @override
+  String get cashiersRoleManagerDesc =>
+      'Аға кассир сияқты; әкімші панелінде — тауарлар мен қабылдау';
+
+  @override
+  String get syncOnline => 'ЖЕЛІДЕ';
+
+  @override
+  String get syncOffline => 'ЖЕЛІ ЖОҚ';
+
+  @override
+  String syncOfflineQueued(int count) {
+    return 'ЖЕЛІ ЖОҚ · $count';
+  }
+
+  @override
+  String syncQueued(int count) {
+    return 'КЕЗЕК · $count';
+  }
+
+  @override
+  String get syncStale => 'ЕСКІ ДЕРЕКТЕР';
+
+  @override
+  String syncStuck(int count) {
+    return 'ТҰРЫП ҚАЛДЫ · $count';
+  }
+
+  @override
+  String get syncNever => 'СИНХР. ЖОҚ';
 }

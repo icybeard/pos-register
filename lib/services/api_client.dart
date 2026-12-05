@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../core/constants/app_constants.dart';
+import '../core/utils/almaty_day.dart';
 import 'auth/auth_session.dart';
 import 'logging_http_client.dart';
 
@@ -54,16 +55,51 @@ class ApiClient {
     return _get('/api/products/$id');
   }
 
+  /// `GET /api/products?search=` (name, barcode, NTIN). Returns
+  /// `{products: [ProductDto…], total}` in snake_case.
   Future<Map<String, dynamic>> searchProducts(String query, {int limit = 20}) async {
-    return _get('/api/products/search', {'q': query, 'limit': '$limit'});
+    return _get('/api/products', {'search': query, 'take': '$limit'});
   }
 
+  /// The product whose `barcode_gtin` is exactly [barcode], or `{}`. The
+  /// server has no barcode route, so this searches and keeps the exact hit.
   Future<Map<String, dynamic>> getProductByBarcode(String barcode) async {
-    return _get('/api/products/barcode/$barcode');
+    final resp = await searchProducts(barcode, limit: 10);
+    final products = (resp['products'] as List? ?? const []).cast<Map<String, dynamic>>();
+    for (final p in products) {
+      if (p['barcode_gtin'] == barcode) return p;
+    }
+    return const {};
   }
 
-  Future<Map<String, dynamic>> createProduct(Map<String, dynamic> product) async {
-    return _post('/api/products', product);
+  /// `POST /api/products`. The server assigns the id and returns the
+  /// product (snake_case, `id` included). Weighted goods are sold by the kg
+  /// in 10 g steps; piece goods in steps of one.
+  Future<Map<String, dynamic>> createProduct({
+    required String name,
+    required bool isWeighted,
+    required int salePriceTiyin,
+    int purchasePriceTiyin = 0,
+    String? nameKz,
+    String? barcodeGtin,
+    String? ntin,
+    int vatRate = 12,
+  }) {
+    final unit = isWeighted ? 'kg' : 'pcs';
+    String? blankToNull(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
+    return _post('/api/products', {
+      'name': name.trim(),
+      'name_kz': blankToNull(nameKz),
+      'barcode_gtin': blankToNull(barcodeGtin),
+      'ntin': blankToNull(ntin),
+      'purchase_unit': unit,
+      'purchase_price_tiyin': purchasePriceTiyin,
+      'sale_unit': unit,
+      'sale_price_tiyin': salePriceTiyin,
+      'is_weighted': isWeighted,
+      'weight_step_grams': isWeighted ? 10 : 1,
+      'vat_rate': vatRate,
+    });
   }
 
   // --- Категории ---
@@ -263,16 +299,17 @@ class ApiClient {
 
   // --- Долги ---
 
+  /// `status`: open (default on the server), settled or all. Returns
+  /// `{debts, total, total_balance_tiyin, debtor_count}`.
   Future<Map<String, dynamic>> listDebts({String? status}) async {
     final params = <String, String>{};
     if (status != null) params['status'] = status;
     return _get('/api/debts', params);
   }
 
-  Future<Map<String, dynamic>> createDebt(Map<String, dynamic> debt) async {
-    return _post('/api/debts', debt);
-  }
 
+  /// `payment` is `{amount_tiyin, shift_id}`; 409 when settled, 400 when
+  /// it is more than the debt's balance.
   Future<Map<String, dynamic>> payDebt(String debtId, Map<String, dynamic> payment) async {
     return _post('/api/debts/$debtId/pay', payment);
   }
@@ -295,44 +332,31 @@ class ApiClient {
   }
 
   // --- Аналитика ---
+  // The server takes a window as `from`/`until` (RFC-3339, the till sends
+  // Almaty midnight with its +05:00 offset) and is owner/admin only.
 
-  Future<Map<String, dynamic>> getSalesSummary() async {
-    return _get('/api/analytics/sales-summary');
-  }
+  Map<String, String> _window(DateTime from, DateTime until) =>
+      {'from': almatyIso(from), 'until': almatyIso(until)};
 
-  Future<Map<String, dynamic>> getTopProducts({int limit = 10}) async {
-    return _get('/api/analytics/top-products', {'limit': '$limit'});
-  }
+  /// `{total_sales_tiyin, total_cash_tiyin, total_card_tiyin, total_qr_tiyin,
+  /// total_debt_tiyin, total_returns_tiyin, total_vat_tiyin, receipt_count,
+  /// return_count}`.
+  Future<Map<String, dynamic>> salesSummary(DateTime from, DateTime until) =>
+      _get('/api/analytics/sales-summary', _window(from, until));
 
-  Future<Map<String, dynamic>> getPaymentBreakdown() async {
-    return _get('/api/analytics/payment-breakdown');
-  }
+  /// `{rows: [{product_id, product_name, units_sold, revenue_tiyin}]}`.
+  Future<Map<String, dynamic>> topProducts(DateTime from, DateTime until, {int limit = 20}) =>
+      _get('/api/analytics/top-products', {..._window(from, until), 'limit': '$limit'});
 
-  Future<Map<String, dynamic>> getInventoryAlerts({int threshold = 5}) async {
-    return _get('/api/analytics/inventory-alerts', {'threshold': '$threshold'});
-  }
+  /// `{rows: [{user_id, name, role, receipt_count, total_sales_tiyin,
+  /// average_receipt_tiyin, return_count, total_returns_tiyin}]}`.
+  Future<Map<String, dynamic>> cashierSales(DateTime from, DateTime until) =>
+      _get('/api/analytics/cashier-sales', _window(from, until));
 
-  Future<Map<String, dynamic>> getDebtSummary() async {
-    return _get('/api/analytics/debt-summary');
-  }
-
-  Future<Map<String, dynamic>> getCashierPerformance({String? dateFrom, String? dateTo}) async {
-    final params = <String, String>{};
-    if (dateFrom != null) params['date_from'] = dateFrom;
-    if (dateTo != null) params['date_to'] = dateTo;
-    return _get('/api/analytics/cashier-performance', params.isNotEmpty ? params : null);
-  }
-
-  Future<Map<String, dynamic>> getRevenueByProduct({String? dateFrom, String? dateTo, int limit = 50}) async {
-    final params = <String, String>{'limit': '$limit'};
-    if (dateFrom != null) params['date_from'] = dateFrom;
-    if (dateTo != null) params['date_to'] = dateTo;
-    return _get('/api/analytics/revenue-by-product', params);
-  }
-
-  Future<Map<String, dynamic>> getAverageReceipt() async {
-    return _get('/api/analytics/average-receipt');
-  }
+  /// `{items: [{product_id, product_name, quantity, reorder_threshold,
+  /// status, …}], total}`; [status] is `low` or `out`.
+  Future<Map<String, dynamic>> stockOnHand({required String status, int limit = 50}) =>
+      _get('/api/inventory/stock-on-hand', {'status': status, 'limit': '$limit'});
 
   // --- Поставщики ---
 
@@ -341,44 +365,57 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>> createSupplier({required String name, String phone = '', String note = ''}) async {
-    return _post('/api/suppliers', {'name': name, 'phone': phone, 'note': note});
+    return _post('/api/suppliers', {
+      'name': name,
+      'phone': phone.isEmpty ? null : phone,
+      'notes': note.isEmpty ? null : note,
+    });
   }
 
   // --- Аудит ---
 
-  Future<Map<String, dynamic>> listAuditLog({
-    String? cashierId,
+  /// `{entries: [{id, store_id, user_id, action, entity_type, entity_id,
+  /// before_json, after_json, ip, user_agent, correlation_id, created_at}],
+  /// total}`, newest first. Owner/admin only.
+  Future<Map<String, dynamic>> listAudit({
+    String? userId,
     String? action,
-    String? dateFrom,
-    String? dateTo,
-    int limit = 50,
-    int offset = 0,
+    String? entityType,
+    int skip = 0,
+    int take = 50,
   }) async {
-    final params = <String, String>{'limit': '$limit', 'offset': '$offset'};
-    if (cashierId != null) params['cashier_id'] = cashierId;
+    final params = <String, String>{'skip': '$skip', 'take': '$take'};
+    if (userId != null) params['user_id'] = userId;
     if (action != null) params['action'] = action;
-    if (dateFrom != null) params['date_from'] = dateFrom;
-    if (dateTo != null) params['date_to'] = dateTo;
-    return _get('/api/audit-log', params);
+    if (entityType != null) params['entity_type'] = entityType;
+    return _get('/api/audit', params);
   }
 
-  // --- Поставки ---
+  // --- Приёмка товара (поставки) ---
 
-  Future<Map<String, dynamic>> createDelivery({
-    required String cashierId,
-    required String cashierName,
-    required List<Map<String, dynamic>> items,
-  }) async {
-    return _post('/api/deliveries', {
-      'cashier_id': cashierId,
-      'cashier_name': cashierName,
-      'items': items,
-    });
-  }
+  /// Creates a draft goods receipt; `lines` are
+  /// `{product_id, quantity, unit_cost_tiyin}`. Returns the receipt with `id`.
+  Future<Map<String, dynamic>> createGoodsReceipt({
+    required List<Map<String, dynamic>> lines,
+    String? supplierId,
+    String? documentNumber,
+    String? note,
+  }) =>
+      _post('/api/inventory/receipts', {
+        'supplier_id': supplierId,
+        'document_number': documentNumber,
+        'note': note,
+        'lines': lines,
+      });
 
-  Future<Map<String, dynamic>> listDeliveries({int limit = 50, int offset = 0}) async {
-    return _get('/api/deliveries', {'limit': '$limit', 'offset': '$offset'});
-  }
+  /// Posts a draft receipt: stock goes up on the server.
+  Future<Map<String, dynamic>> postGoodsReceipt(String id) =>
+      _post('/api/inventory/receipts/$id/post', const {});
+
+  /// `{items: [{id, status, document_number, note, created_at, posted_at,
+  /// total_quantity, total_cost_tiyin, lines}]}`.
+  Future<Map<String, dynamic>> listGoodsReceipts({String? status}) =>
+      _get('/api/inventory/receipts', status == null ? null : {'status': status});
 
   // --- Одобрение товаров (НКТ) ---
 
@@ -455,24 +492,6 @@ class ApiClient {
 
   Future<Map<String, dynamic>> listWorkstations() async {
     return _get('/api/workstations');
-  }
-
-  // --- Экспорт отчётов ---
-
-  Future<Uint8List> exportReport(String reportType, {String format = 'xlsx', String? dateFrom, String? dateTo, String? status}) async {
-    final params = <String, String>{'format': format};
-    if (dateFrom != null) params['date_from'] = dateFrom;
-    if (dateTo != null) params['date_to'] = dateTo;
-    if (status != null) params['status'] = status;
-    final uri = Uri.parse('$baseUrl/api/export/$reportType').replace(queryParameters: params);
-    final response = await _send(
-      AuthFlavor.user,
-      () => _client.get(uri, headers: _authHeaders(AuthFlavor.user)),
-    );
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return response.bodyBytes;
-    }
-    throw ApiException(response.statusCode, response.body);
   }
 
   // --- Импорт товаров ---
@@ -554,9 +573,6 @@ class ApiClient {
     return _post('/api/shifts/$id/restore', {});
   }
 
-  Future<Map<String, dynamic>> archiveDebt(String id) async {
-    return _post('/api/debts/$id/archive', {});
-  }
 
   Future<Map<String, dynamic>> restoreDebt(String id) async {
     return _post('/api/debts/$id/restore', {});

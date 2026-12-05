@@ -3,6 +3,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../services/api_client.dart';
+import '../../../core/utils/friendly_error.dart';
 
 class ApprovalScreen extends StatefulWidget {
   final ApiClient api;
@@ -77,7 +78,7 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
       if (mounted) {
         final l = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.errorPrefix(e.toString())), backgroundColor: PosColors.of(context).errorFg),
+          SnackBar(content: Text(friendlyError(l, e)), backgroundColor: PosColors.of(context).errorFg),
         );
       }
     }
@@ -112,7 +113,7 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
       if (mounted) {
         final l = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.errorPrefix(e.toString())), backgroundColor: PosColors.of(context).errorFg),
+          SnackBar(content: Text(friendlyError(l, e)), backgroundColor: PosColors.of(context).errorFg),
         );
       }
     }

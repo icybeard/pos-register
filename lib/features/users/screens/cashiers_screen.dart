@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/api_client.dart';
+import '../../../core/utils/friendly_error.dart';
 
 class CashiersScreen extends StatefulWidget {
   final ApiClient api;
@@ -47,7 +48,7 @@ class _CashiersScreenState extends State<CashiersScreen> {
     final cs = Theme.of(context).colorScheme;
     final pos = PosColors.of(context);
     final owners = _cashiers.where((c) => jsonString(c, 'role') == 'owner').length;
-    final admins = _cashiers.where((c) => jsonString(c, 'role') == 'admin' || jsonString(c, 'role') == 'senior_cashier').length;
+    final admins = _cashiers.where((c) => const {'admin', 'manager', 'senior_cashier'}.contains(jsonString(c, 'role'))).length;
 
     return Scaffold(
       body: _loading
@@ -205,6 +206,7 @@ class _CashiersScreenState extends State<CashiersScreen> {
               items: [
                 DropdownMenuItem(value: 'cashier', child: _RoleItem(l.roleCashier, l.cashiersRoleCashierDesc)),
                 DropdownMenuItem(value: 'senior_cashier', child: _RoleItem(l.roleSeniorCashier, l.cashiersRoleSeniorDesc)),
+                DropdownMenuItem(value: 'manager', child: _RoleItem(l.roleManager, l.cashiersRoleManagerDesc)),
                 DropdownMenuItem(value: 'admin', child: _RoleItem(l.roleAdmin, l.cashiersRoleAdminDesc)),
               ],
               onChanged: (v) => setDialogState(() => role = v!),
@@ -237,7 +239,7 @@ class _CashiersScreenState extends State<CashiersScreen> {
                       } on Exception catch (e) {
                         if (ctx.mounted) setDialogState(() => submitting = false);
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
                         }
                       }
                     },
@@ -311,7 +313,7 @@ class _CashierRow extends StatelessWidget {
       avatarColor = pos.warningFg;
     } else if (role == 'admin') {
       avatarColor = pos.accentFg;
-    } else if (role == 'senior_cashier') {
+    } else if (role == 'senior_cashier' || role == 'manager') {
       avatarColor = pos.successFg;
     } else {
       avatarColor = cs.outline;
@@ -485,7 +487,7 @@ class _CashierRow extends StatelessWidget {
                       } on Exception catch (e) {
                         if (ctx.mounted) setDialogState(() => submitting = false);
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
                         }
                       }
                     },
@@ -520,6 +522,7 @@ class _CashierRow extends StatelessWidget {
               items: [
                 DropdownMenuItem(value: 'cashier', child: Text(l.roleCashier)),
                 DropdownMenuItem(value: 'senior_cashier', child: Text(l.roleSeniorCashier)),
+                DropdownMenuItem(value: 'manager', child: Text(l.roleManager)),
                 DropdownMenuItem(value: 'admin', child: Text(l.roleAdmin)),
               ],
               onChanged: (v) => setDialogState(() => role = v!),
@@ -540,7 +543,7 @@ class _CashierRow extends StatelessWidget {
                       } on Exception catch (e) {
                         if (ctx.mounted) setDialogState(() => submitting = false);
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
                         }
                       }
                     },
@@ -593,7 +596,7 @@ class _CashierRow extends StatelessWidget {
                 onRefresh();
               } on Exception catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
                 }
               }
             },
@@ -609,6 +612,7 @@ class _CashierRow extends StatelessWidget {
         'owner' => l.roleOwner,
         'admin' => l.roleAdmin,
         'senior_cashier' => l.roleSeniorCashierShort,
+        'manager' => l.roleManager,
         _ => l.roleCashier,
       };
 }
@@ -625,7 +629,7 @@ class _RoleItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(title, style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600)),
-        Text(description, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF837B6D))),
+        Text(description, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF6B6457))),
       ],
     );
   }

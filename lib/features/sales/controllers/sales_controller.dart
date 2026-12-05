@@ -561,14 +561,15 @@ class SalesController extends Notifier<SalesState> {
     }
     try {
       final response = await _api.getProductByBarcode(barcode);
+      if (response.isEmpty) throw ApiException(404, 'barcode $barcode not found');
       final item = CartItem(
-        productId: response['ID'] as String,
-        name: response['Name'] as String,
-        ntin: response['NTIN'] as String?,
-        unit: response['SaleUnit'] as String,
-        basePrice: (response['SalePrice'] as num).toInt(),
-        isWeighted: response['IsWeighted'] as bool? ?? false,
-        vatRate: (response['VATRate'] as num?)?.toInt() ?? 12,
+        productId: response['id'] as String,
+        name: response['name'] as String,
+        ntin: response['ntin'] as String?,
+        unit: response['sale_unit'] as String? ?? 'pcs',
+        basePrice: (response['sale_price_tiyin'] as num).toInt(),
+        isWeighted: response['is_weighted'] as bool? ?? false,
+        vatRate: (response['vat_rate'] as num?)?.toInt() ?? 12,
       );
       addToCart(item);
     } on ApiException catch (e) {
@@ -620,6 +621,8 @@ class SalesController extends Notifier<SalesState> {
     required int cardAmount,
     required int qrAmount,
     required int changeAmount,
+    int debtAmount = 0,
+    String? clientId,
     String? overrideUserId,
   }) async {
     if (state.items.isEmpty) return;
@@ -657,6 +660,8 @@ class SalesController extends Notifier<SalesState> {
           cardAmountTiyin: cardAmount,
           qrAmountTiyin: qrAmount,
           changeAmountTiyin: changeAmount,
+          debtAmountTiyin: debtAmount,
+          clientId: (clientId == null || clientId.isEmpty) ? null : clientId,
           overrideByUserId: overrideUserId,
         ));
       } else {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,11 +14,12 @@ class AuditScreen extends StatefulWidget {
 }
 
 class _AuditScreenState extends State<AuditScreen> {
-  List<dynamic> _entries = [];
+  List<Map<String, dynamic>> _entries = [];
+  Map<String, String> _names = const {};
   int _total = 0;
   bool _loading = true;
-  int _offset = 0;
-  static const _limit = 50;
+  bool _failed = false;
+  static const _take = 50;
 
   @override
   void initState() {
@@ -24,29 +27,47 @@ class _AuditScreenState extends State<AuditScreen> {
     _load();
   }
 
+  /// `GET /api/audit` (owner/admin). Rows carry `user_id` only, so names
+  /// come from the staff list, fetched once.
   Future<void> _load({bool reset = true}) async {
-    if (reset) _offset = 0;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     try {
-      final resp = await widget.api.listAuditLog(limit: _limit, offset: _offset);
-      if (mounted) {
-        setState(() {
-          _entries = reset
-              ? ((resp['entries'] as List?) ?? [])
-              : [..._entries, ...((resp['entries'] as List?) ?? [])];
-          _total = (resp['total'] as num?)?.toInt() ?? 0;
-          _loading = false;
-        });
-      }
-    } on Exception catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (_names.isEmpty) _names = await _staffNames();
+      final resp = await widget.api.listAudit(skip: reset ? 0 : _entries.length, take: _take);
+      final page = (resp['entries'] as List? ?? const []).cast<Map<String, dynamic>>();
+      if (!mounted) return;
+      setState(() {
+        _entries = reset ? page : [..._entries, ...page];
+        _total = (resp['total'] as num?)?.toInt() ?? 0;
+        _loading = false;
+      });
+    } on Exception catch (e) {
+      debugPrint('AuditScreen load failed: $e');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
     }
   }
 
-  Future<void> _loadMore() async {
-    _offset += _limit;
-    await _load(reset: false);
+  Future<Map<String, String>> _staffNames() async {
+    try {
+      final resp = await widget.api.listCashiers();
+      return {
+        for (final c in (resp['cashiers'] as List? ?? const []).cast<Map<String, dynamic>>())
+          if (c['id'] is String) c['id'] as String: (c['name'] as String?) ?? '',
+      };
+    } on Exception catch (e) {
+      debugPrint('AuditScreen staff names failed: $e');
+      return const {};
+    }
   }
+
+  Future<void> _loadMore() => _load(reset: false);
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +76,7 @@ class _AuditScreenState extends State<AuditScreen> {
 
     return Scaffold(
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => _load(),
         child: CustomScrollView(slivers: [
           SliverToBoxAdapter(child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
@@ -67,19 +88,24 @@ class _AuditScreenState extends State<AuditScreen> {
                 Text(l.auditTotalLabel(_total),
                   style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: cs.onSurfaceVariant)),
               ])),
-              IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+              IconButton(onPressed: () => _load(), icon: const Icon(Icons.refresh_rounded)),
             ]),
           )),
 
           if (_loading && _entries.isEmpty)
             const SliverFillRemaining(child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)))
+          else if (_failed && _entries.isEmpty)
+            SliverFillRemaining(
+              child: Center(child: Text(l.auditLoadFailed, textAlign: TextAlign.center,
+                  style: TextStyle(fontFamily: 'Inter', color: cs.onSurfaceVariant))),
+            )
           else if (_entries.isEmpty)
             SliverFillRemaining(
               child: Center(child: Text(l.auditEmpty, style: TextStyle(fontFamily: 'Inter', color: cs.outline))),
             )
           else ...[
             SliverList(delegate: SliverChildBuilderDelegate(
-              (ctx, i) => _AuditRow(entry: _entries[i] as Map<String, dynamic>),
+              (ctx, i) => _AuditRow(entry: _entries[i], names: _names),
               childCount: _entries.length,
             )),
             if (_entries.length < _total)
@@ -101,17 +127,35 @@ class _AuditScreenState extends State<AuditScreen> {
 
 class _AuditRow extends StatelessWidget {
   final Map<String, dynamic> entry;
-  const _AuditRow({required this.entry});
+  final Map<String, String> names;
+  const _AuditRow({required this.entry, required this.names});
+
+  String get _action => entry['action'] as String? ?? '';
+  String get _entity => entry['entity_type'] as String? ?? '';
+
+  String _who(AppLocalizations l) {
+    final id = entry['user_id'] as String?;
+    if (id == null) return l.auditSystem;
+    final name = names[id];
+    return name == null || name.isEmpty ? id.substring(0, 8) : name;
+  }
 
   void _showDetailDialog(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
-    final action = entry['action'] as String? ?? '';
-    final cashierName = entry['cashier_name'] as String? ?? '—';
-    final entityType = entry['entity_type'] as String? ?? '';
-    final entityId = entry['entity_id'] as String? ?? '';
-    final details = entry['details'] as String? ?? '';
-    final createdAt = entry['created_at'] as String? ?? '';
+    final before = _pretty(entry['before_json']);
+    final after = _pretty(entry['after_json']);
+    Widget json(String label, String text) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 12),
+          Text(label, style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: cs.outline)),
+          const SizedBox(height: 4),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(10)),
+            child: SelectableText(text, style: const TextStyle(fontFamily: 'JetBrains Mono', fontSize: 12)),
+          ),
+        ]);
 
     showDialog<void>(
       context: context,
@@ -120,33 +164,28 @@ class _AuditRow extends StatelessWidget {
           Container(
             width: 36, height: 36,
             decoration: BoxDecoration(
-              color: _actionColor(action, context).withValues(alpha: 0.12),
+              color: _actionColor(context).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(_actionIcon(action), size: 18, color: _actionColor(action, context)),
+            child: Icon(_actionIcon(), size: 18, color: _actionColor(context)),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(_actionLabel(action, context), style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 16))),
+          Expanded(child: Text(_title(l), style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 16))),
         ]),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _DetailLine('Время', _formatDate(createdAt).replaceAll('\n', ' ')),
-          const SizedBox(height: 8),
-          _DetailLine('Кассир', cashierName),
-          const SizedBox(height: 8),
-          _DetailLine('Объект', '$entityType ($entityId)'),
-          if (details.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(details, style: const TextStyle(fontFamily: 'Inter', fontSize: 13)),
-            ),
-          ],
-        ]),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _DetailLine(l.auditWhen, _formatDate(entry['created_at'] as String? ?? '').replaceAll('\n', ' ')),
+              const SizedBox(height: 8),
+              _DetailLine(l.auditWho, _who(l)),
+              const SizedBox(height: 8),
+              _DetailLine(l.auditObject, '${_entityLabel(l)} (${entry['entity_id'] ?? '—'})'),
+              if (before != null) json(l.auditBefore, before),
+              if (after != null) json(l.auditAfter, after),
+            ]),
+          ),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.close)),
         ],
@@ -154,15 +193,19 @@ class _AuditRow extends StatelessWidget {
     );
   }
 
+  static String? _pretty(Object? raw) {
+    if (raw is! String || raw.isEmpty) return null;
+    try {
+      return const JsonEncoder.withIndent('  ').convert(jsonDecode(raw));
+    } on FormatException {
+      return raw;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final action = entry['action'] as String? ?? '';
-    final cashierName = entry['cashier_name'] as String? ?? '—';
-    final entityType = entry['entity_type'] as String? ?? '';
-    final details = entry['details'] as String? ?? '';
-    final createdAt = entry['created_at'] as String? ?? '';
-
+    final l = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Container(
@@ -176,24 +219,18 @@ class _AuditRow extends StatelessWidget {
           leading: Container(
             width: 40, height: 40,
             decoration: BoxDecoration(
-              color: _actionColor(action, context).withValues(alpha: 0.12),
+              color: _actionColor(context).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(_actionIcon(action), size: 18, color: _actionColor(action, context)),
+            child: Icon(_actionIcon(), size: 18, color: _actionColor(context)),
           ),
           title: Text(
-            _actionLabel(action, context),
+            _title(l),
             style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600),
           ),
-          subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$cashierName · $entityType',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: cs.onSurfaceVariant)),
-            if (details.isNotEmpty)
-              Text(details, style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: cs.outline),
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-          ]),
+          subtitle: Text(_who(l), style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: cs.onSurfaceVariant)),
           trailing: Text(
-            _formatDate(createdAt),
+            _formatDate(entry['created_at'] as String? ?? ''),
             style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: cs.outline),
           ),
         ),
@@ -201,68 +238,56 @@ class _AuditRow extends StatelessWidget {
     );
   }
 
-  Color _actionColor(String action, BuildContext context) {
+  /// «Товар · Изменение»: the server logs insert/update/delete per entity.
+  String _title(AppLocalizations l) {
+    final op = switch (_action) {
+      'insert' => l.auditOpInsert,
+      'update' => l.auditOpUpdate,
+      'delete' => l.auditOpDelete,
+      _ => _action,
+    };
+    return '${_entityLabel(l)} · $op';
+  }
+
+  String _entityLabel(AppLocalizations l) => switch (_entity) {
+        'Product' => l.auditEntityProduct,
+        'Receipt' => l.auditEntityReceipt,
+        'Shift' => l.auditEntityShift,
+        'Debt' => l.auditEntityDebt,
+        'DebtPayment' => l.auditEntityDebtPayment,
+        'Client' => l.auditEntityClient,
+        'User' => l.auditEntityUser,
+        'Category' => l.auditEntityCategory,
+        'GoodsReceipt' => l.auditEntityGoodsReceipt,
+        'Supplier' => l.auditEntitySupplier,
+        'StockMovement' => l.auditEntityStockMovement,
+        _ => _entity,
+      };
+
+  Color _actionColor(BuildContext context) {
     final pos = PosColors.of(context);
-    return switch (action) {
-      'receipt_created'  => pos.successFg,
-      'shift_opened'     => pos.accentFg,
-      'shift_closed'     => pos.accentFg,
-      'nkt_approved'     => pos.successFg,
-      'nkt_rejected'     => pos.errorFg,
-      'product_deleted'  => pos.errorFg,
-      'debt_created'     => pos.warningFg,
-      'debt_paid'        => pos.successFg,
-      'delivery_received'=> pos.accentFg,
-      _                  => pos.accentFg,
+    return switch (_action) {
+      'insert' => pos.successFg,
+      'delete' => pos.errorFg,
+      _ => pos.accentFg,
     };
   }
 
-  IconData _actionIcon(String action) => switch (action) {
-    'receipt_created'   => Icons.receipt_rounded,
-    'shift_opened'      => Icons.lock_open_rounded,
-    'shift_closed'      => Icons.lock_rounded,
-    'nkt_approved'      => Icons.verified_rounded,
-    'nkt_rejected'      => Icons.cancel_rounded,
-    'product_created'   => Icons.add_box_rounded,
-    'product_edited'    => Icons.edit_rounded,
-    'product_deleted'   => Icons.delete_rounded,
-    'debt_created'      => Icons.money_off_rounded,
-    'debt_paid'         => Icons.payments_rounded,
-    'cashier_created'   => Icons.person_add_rounded,
-    'delivery_received' => Icons.local_shipping_rounded,
-    _                   => Icons.info_outline_rounded,
-  };
-
-  String _actionLabel(String action, BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    return switch (action) {
-      'receipt_created'   => l.auditActionReceiptCreated,
-      'shift_opened'      => l.auditActionShiftOpened,
-      'shift_closed'      => l.auditActionShiftClosed,
-      'nkt_approved'      => l.auditActionNktApproved,
-      'nkt_rejected'      => l.auditActionNktRejected,
-      'product_created'   => l.auditActionProductCreated,
-      'product_edited'    => l.auditActionProductEdited,
-      'product_deleted'   => l.auditActionProductDeleted,
-      'debt_created'      => l.auditActionDebtCreated,
-      'debt_paid'         => l.auditActionDebtPaid,
-      'cashier_created'   => l.auditActionCashierCreated,
-      'delivery_received' => l.auditActionDeliveryReceived,
-      _                   => action,
-    };
-  }
+  IconData _actionIcon() => switch (_entity) {
+        'Receipt' => Icons.receipt_rounded,
+        'Shift' => Icons.lock_clock_rounded,
+        'Product' => _action == 'delete' ? Icons.delete_rounded : Icons.inventory_2_rounded,
+        'Debt' || 'DebtPayment' => Icons.payments_rounded,
+        'User' => Icons.person_rounded,
+        'GoodsReceipt' => Icons.local_shipping_rounded,
+        _ => Icons.info_outline_rounded,
+      };
 
   String _formatDate(String iso) {
-    try {
-      final dt = DateTime.parse(iso).toLocal();
-      final d = dt.day.toString().padLeft(2, '0');
-      final mo = dt.month.toString().padLeft(2, '0');
-      final h = dt.hour.toString().padLeft(2, '0');
-      final mi = dt.minute.toString().padLeft(2, '0');
-      return '$d.$mo ${dt.year}\n$h:$mi';
-    } on Exception catch (_) {
-      return iso;
-    }
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return iso;
+    String p(int n) => n.toString().padLeft(2, '0');
+    return '${p(dt.day)}.${p(dt.month)} ${dt.year}\n${p(dt.hour)}:${p(dt.minute)}';
   }
 }
 

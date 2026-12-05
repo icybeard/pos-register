@@ -13,7 +13,8 @@ class AppTheme {
   AppTheme._();
 
   // === Brand · Primary (Terracotta) === see pos-docs/design-system/palette.md
-  static const Color primary = Color(0xFFBF5F30);
+  // Darkened from 0xFFBF5F30: cream text on it was 4.0:1, now 5.1:1.
+  static const Color primary = Color(0xFFA6512A);
   static const Color primaryContainer = Color(0xFFFAE0C9);
   static const Color onPrimaryContainer = Color(0xFF432011);
   static const Color inversePrimary = Color(0xFFF3C197);
@@ -23,19 +24,23 @@ class AppTheme {
   static const Color secondaryContainer = Color(0xFFD3E0F1);
 
   // === Tertiary · Gold (carryover slot, currently unused but kept for API) ===
-  static const Color tertiary = Color(0xFFA98C2A);
+  // Darkened from 0xFFA98C2A (2.5:1 on its container): now 5.1:1.
+  static const Color tertiary = Color(0xFF6F5B1C);
   static const Color tertiaryContainer = Color(0xFFF2E3A8);
 
   // === Semantic ===
   static const Color error = Color(0xFFB8332E);
   static const Color success = Color(0xFF2C8A5A);
-  static const Color warning = Color(0xFFB6781A);
+  // Darkened from 0xFFB6781A (3.4:1 with cream): now 4.9:1 on white.
+  static const Color warning = Color(0xFF8A5A12);
   static const Color info = Color(0xFF1E7A93);
 
   // === Sidebar (warm-neutral / ink) ===
   // Names preserved; recolored from the old slate-navy to KeregeSystem ink + cream.
   static const Color sidebarBg = Color(0xFF1D1A16);          // neutral-900 (ink)
-  static const Color sidebarActiveBg = Color(0xFF322E28);    // neutral-800
+  // The selected row was 0xFF322E28 on the 0xFF1D1A16 sidebar (1.3:1),
+  // hard to see; neutral-700 plus the accent bar in _SidebarItem shows it.
+  static const Color sidebarActiveBg = Color(0xFF4A453C);    // neutral-700
   static const Color sidebarActiveText = Color(0xFFE89D65);  // primary-300 (warm highlight)
   static const Color sidebarText = Color(0xFFA59C8B);        // neutral-400
 
@@ -81,7 +86,7 @@ class AppTheme {
       surface: bgLight,                                       // cream page bg
       onSurface: Color(0xFF1D1A16),                           // ink
       onSurfaceVariant: Color(0xFF4A453C),                    // neutral-700
-      outline: Color(0xFF837B6D),                             // neutral-500
+      outline: Color(0xFF6B6457),                             // neutral-500
       outlineVariant: Color(0xFFC8BFAC),                      // neutral-300
       surfaceContainerLowest: surfaceLight,                   // pure white
       surfaceContainerLow: Color(0xFFFAF7F0),                 // cream
@@ -119,7 +124,7 @@ class AppTheme {
       surface: surfaceDark,                                    // ink
       onSurface: Color(0xFFFAF7F0),                            // cream
       onSurfaceVariant: Color(0xFFC8BFAC),                     // neutral-300
-      outline: Color(0xFF837B6D),                              // neutral-500
+      outline: Color(0xFF6B6457),                              // neutral-500
       outlineVariant: Color(0xFF4A453C),                       // neutral-700
       surfaceContainerLowest: Color(0xFF100E0C),               // neutral-950
       surfaceContainerLow: Color(0xFF1D1A16),                  // neutral-900

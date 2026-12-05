@@ -132,7 +132,7 @@ class LegacyApiProductCatalogService implements ProductCatalogService {
     try {
       final raw = await _api.getProductByBarcode(barcode);
       // Server returns {} or a 404-shaped body when not found — we normalise to null.
-      if (raw.isEmpty || raw['ID'] == null) return null;
+      if (raw.isEmpty || (raw['id'] ?? raw['ID']) == null) return null;
       return _fromLegacyRow(raw);
     } on Object {
       // Network or 404 — treat as miss. Caller decides what to render.
@@ -154,7 +154,7 @@ class LegacyApiProductCatalogService implements ProductCatalogService {
         nameKz: r['NameKZ'] as String? ?? r['name_kz'] as String?,
         barcodeGtin: r['BarcodeGTIN'] as String? ?? r['barcode_gtin'] as String?,
         ntin: r['NTIN'] as String? ?? r['ntin'] as String?,
-        salePriceTiyin: _asInt(r['SalePrice'] ?? r['sale_price'] ?? r['sale_price_tiyin']) ?? 0,
+        salePriceTiyin: _asInt(r['SalePrice'] ?? r['sale_price_tiyin'] ?? r['sale_price']) ?? 0,
         saleUnit: (r['SaleUnit'] ?? r['sale_unit'] ?? 'pcs') as String,
         isWeighted: (r['IsWeighted'] ?? r['is_weighted'] ?? false) as bool,
         vatRate: _asInt(r['VATRate'] ?? r['vat_rate']) ?? 12,

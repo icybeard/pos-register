@@ -56,20 +56,26 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
       if (mounted) {
         setState(() => _suppliers = (resp['suppliers'] as List?)?.cast<Map<String, dynamic>>() ?? []);
       }
-    } on Exception catch (_) {}
+    } on Exception catch (e) {
+      // The supplier is optional on a receipt; the form still works.
+      debugPrint('DeliveryScreen suppliers failed: $e');
+    }
   }
 
   Future<void> _loadHistory() async {
     setState(() => _loadingHistory = true);
     try {
-      final resp = await widget.api.listDeliveries();
+      final resp = await widget.api.listGoodsReceipts(status: 'posted');
+      final items = (resp['items'] as List? ?? const []).cast<Map<String, dynamic>>().toList()
+        ..sort((a, b) => (b['created_at'] as String? ?? '').compareTo(a['created_at'] as String? ?? ''));
       if (mounted) {
         setState(() {
-          _history = (resp['deliveries'] as List?) ?? [];
+          _history = items;
           _loadingHistory = false;
         });
       }
-    } on Exception catch (_) {
+    } on Exception catch (e) {
+      debugPrint('DeliveryScreen history failed: $e');
       if (mounted) setState(() => _loadingHistory = false);
     }
   }
@@ -88,18 +94,17 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           _searching = false;
         });
       }
-    } on Exception catch (_) {
+    } on Exception catch (e) {
+      debugPrint('DeliveryScreen search failed: $e');
       if (mounted) setState(() => _searching = false);
     }
   }
 
   void _addProduct(Map<String, dynamic> product) {
-    final id = product['ID'] as String? ?? product['id'] as String? ?? '';
+    final id = product['id'] as String? ?? '';
     final idx = _lines.indexWhere((l) => l.productId == id);
-    final name = product['Name'] as String? ?? product['name'] as String? ?? '';
-    final costPrice = (product['PurchasePrice'] as num?)?.toInt() ??
-        (product['purchase_price'] as num?)?.toInt() ??
-        (product['cost_price'] as num?)?.toInt() ?? 0;
+    final name = product['name'] as String? ?? '';
+    final costPrice = (product['purchase_price_tiyin'] as num?)?.toInt() ?? 0;
     setState(() {
       if (idx >= 0) {
         _lines[idx] = _lines[idx].copyWith(qty: _lines[idx].qty + 1);
@@ -127,15 +132,16 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     if (_lines.isEmpty) return;
     setState(() => _submitting = true);
     try {
-      await widget.api.createDelivery(
-        cashierId: widget.cashierId,
-        cashierName: widget.cashierName,
-        items: _lines.map((l) => {
-          'product_id': l.productId,
-          'qty': l.qty,
-          'cost_price': l.costPrice,
-        }).toList(),
+      // A goods receipt is created as a draft, then posted: posting is
+      // what raises stock on the server.
+      final draft = await widget.api.createGoodsReceipt(
+        supplierId: _selectedSupplierId,
+        documentNumber: _docNumberCtrl.text.trim().isEmpty ? null : _docNumberCtrl.text.trim(),
+        lines: _lines
+            .map((l) => {'product_id': l.productId, 'quantity': l.qty, 'unit_cost_tiyin': l.costPrice})
+            .toList(),
       );
+      await widget.api.postGoodsReceipt(draft['id'] as String);
       if (mounted) {
         setState(() {
           _lines.clear();
@@ -152,11 +158,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         );
       }
     } on Exception catch (e) {
+      debugPrint('DeliveryScreen submit failed: $e');
       if (mounted) {
         setState(() => _submitting = false);
         final l = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.errorPrefix(e.toString())), backgroundColor: PosColors.of(context).errorFg),
+          SnackBar(content: Text(l.deliveryFailed), backgroundColor: PosColors.of(context).errorFg),
         );
       }
     }
@@ -185,7 +192,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               if (ctx.mounted) Navigator.pop(ctx);
               await _loadSuppliers();
             } on Exception catch (e) {
-              messenger.showSnackBar(SnackBar(content: Text('$e')));
+              debugPrint('DeliveryScreen create supplier failed: $e');
+              messenger.showSnackBar(SnackBar(content: Text(l.deliveryCreateSupplierFailed)));
             }
           }, child: Text(l.create)),
         ],
@@ -225,25 +233,20 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             ElevatedButton(onPressed: () async {
               if (nameC.text.trim().isEmpty) return;
               final price = ((double.tryParse(priceC.text) ?? 0) * 100).round();
-              final id = 'p-${DateTime.now().millisecondsSinceEpoch}';
               try {
-                await widget.api.createProduct({
-                  'id': id,
-                  'name': nameC.text.trim(),
-                  'barcode_gtin': barcodeC.text.trim(),
-                  'sale_unit': isWeighted ? 'kg' : 'pcs',
-                  'purchase_price': price,
-                  'sale_price': price,
-                  'is_weighted': isWeighted,
-                  'vat_rate': 12,
-                  'is_active': true,
-                  'device_id': 'local-001',
-                });
+                final created = await widget.api.createProduct(
+                  name: nameC.text,
+                  barcodeGtin: barcodeC.text,
+                  isWeighted: isWeighted,
+                  purchasePriceTiyin: price,
+                  salePriceTiyin: price,
+                );
                 if (ctx.mounted) Navigator.pop(ctx);
-                // Auto-add to delivery
-                _addProduct({'ID': id, 'Name': nameC.text.trim(), 'PurchasePrice': price});
+                // Straight onto this delivery, with the id the server gave it.
+                _addProduct(created);
               } on Exception catch (e) {
-                messenger.showSnackBar(SnackBar(content: Text('$e')));
+                debugPrint('DeliveryScreen create product failed: $e');
+                messenger.showSnackBar(SnackBar(content: Text(l.deliveryCreateProductFailed)));
               }
             }, child: Text(l.create)),
           ],
@@ -316,8 +319,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               isExpanded: true,
               items: [
                 ..._suppliers.map((s) => DropdownMenuItem(
-                  value: s['ID'] as String,
-                  child: Text(s['Name'] as String? ?? '', overflow: TextOverflow.ellipsis),
+                  value: s['id'] as String,
+                  child: Text(s['name'] as String? ?? '', overflow: TextOverflow.ellipsis),
                 )),
               ],
               onChanged: (v) => setState(() => _selectedSupplierId = v),
@@ -395,8 +398,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           itemCount: _searchResults.length,
           itemBuilder: (context, i) {
             final p = _searchResults[i] as Map<String, dynamic>;
-            final name = p['Name'] as String? ?? p['name'] as String? ?? '';
-            final costPrice = (p['PurchasePrice'] as num?)?.toInt() ?? (p['purchase_price'] as num?)?.toInt() ?? (p['cost_price'] as num?)?.toInt() ?? 0;
+            final name = p['name'] as String? ?? '';
+            final costPrice = (p['purchase_price_tiyin'] as num?)?.toInt() ?? 0;
             return ListTile(
               title: Text(name, style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w500)),
               subtitle: Text(l.deliveryCostLabel(Money.format(costPrice)), style: const TextStyle(fontFamily: 'Inter', fontSize: 12)),
@@ -434,19 +437,18 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                     itemCount: _history.length,
                     itemBuilder: (context, i) {
                       final h = _history[i] as Map<String, dynamic>;
-                      final name = h['product_name'] as String? ?? '';
-                      final qty = (h['quantity'] as num?)?.toDouble() ?? 0;
-                      final createdAt = h['created_at'] as String? ?? '';
-                      String dateStr = '';
-                      try {
-                        final dt = DateTime.parse(createdAt).toLocal();
-                        dateStr = '${dt.day}.${dt.month.toString().padLeft(2, '0')}.${dt.year}';
-                      } on FormatException catch (_) {}
+                      final doc = h['document_number'] as String?;
+                      final qty = (h['total_quantity'] as num?)?.toInt() ?? 0;
+                      final cost = (h['total_cost_tiyin'] as num?)?.toInt() ?? 0;
+                      final lineCount = (h['lines'] as List?)?.length ?? 0;
+                      final dt = DateTime.tryParse(h['posted_at'] as String? ?? h['created_at'] as String? ?? '')?.toLocal();
+                      final dateStr = dt == null ? '' : '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}.${dt.year}';
                       return ListTile(
                         leading: Icon(Icons.inventory_rounded, color: cs.primary),
-                        title: Text(name, style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w500)),
-                        subtitle: Text(dateStr, style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: cs.outline)),
-                        trailing: Text('+${qty.toStringAsFixed(qty == qty.roundToDouble() ? 0 : 1)}',
+                        title: Text(doc == null || doc.isEmpty ? l.deliveryReceiptLines(lineCount) : '№$doc · ${l.deliveryReceiptLines(lineCount)}',
+                          style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w500)),
+                        subtitle: Text('$dateStr · ${Money.format(cost)}', style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: cs.outline)),
+                        trailing: Text('+$qty',
                           style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, color: PosColors.of(context).successFg)),
                       );
                     },

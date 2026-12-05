@@ -120,7 +120,7 @@ class _SyncStatusSheetState extends State<SyncStatusSheet> {
               const SizedBox(height: 14),
               _StatusRow(
                 icon: Icons.access_time,
-                iconColor: const Color(0xFF837B6D),
+                iconColor: const Color(0xFF6B6457),
                 title: 'Обновлено',
                 body: _updatedAgo(_snap!.checkedAt),
               ),
@@ -173,11 +173,11 @@ class _SyncStatusSheetState extends State<SyncStatusSheet> {
       case StockFreshness.fresh:
         return Hifi.success;
       case StockFreshness.stale:
-        return const Color(0xFFB6781A);
+        return const Color(0xFF8A5A12);
       case StockFreshness.outdated:
         return Hifi.chromeOffline;
       case StockFreshness.unknown:
-        return const Color(0xFF837B6D);
+        return const Color(0xFF6B6457);
     }
   }
 
@@ -192,7 +192,7 @@ class _SyncStatusSheetState extends State<SyncStatusSheet> {
   Color _outboxColor(int pending, int failed) {
     if (failed > 0) return Hifi.chromeOffline;
     if (pending > 10) return Hifi.chromeOffline;
-    if (pending > 0) return const Color(0xFFB6781A);
+    if (pending > 0) return const Color(0xFF8A5A12);
     return Hifi.success;
   }
 
@@ -240,7 +240,7 @@ class _StatusRow extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             title,
-            style: Hifi.ui(size: 12, weight: FontWeight.w600, color: const Color(0xFF837B6D)),
+            style: Hifi.ui(size: 12, weight: FontWeight.w600, color: const Color(0xFF6B6457)),
           ),
           const SizedBox(height: 2),
           Text(

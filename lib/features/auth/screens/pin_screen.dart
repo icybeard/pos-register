@@ -136,14 +136,14 @@ class _PinEntry extends StatelessWidget {
 /// Generates a consistent gradient color pair from a name string.
 List<Color> _avatarColors(String name) {
   const palettes = [
-    [Color(0xFFBF5F30), Color(0xFFA44D24)], // blue
+    [Color(0xFFA6512A), Color(0xFFA44D24)], // blue
     [Color(0xFFA44D24), Color(0xFF843D1D)], // violet
     [Color(0xFFEC4899), Color(0xFFB8332E)], // pink
-    [Color(0xFFB6781A), Color(0xFFB6781A)], // amber
+    [Color(0xFF8A5A12), Color(0xFF8A5A12)], // amber
     [Color(0xFF2C8A5A), Color(0xFF226E47)], // emerald
     [Color(0xFF1E7A93), Color(0xFF155F73)], // cyan
     [Color(0xFFB8332E), Color(0xFFB8332E)], // red
-    [Color(0xFFBF5F30), Color(0xFFBF5F30)], // indigo
+    [Color(0xFFA6512A), Color(0xFFA6512A)], // indigo
   ];
   final hash = name.codeUnits.fold<int>(0, (h, c) => h * 31 + c);
   return palettes[hash.abs() % palettes.length];
@@ -223,7 +223,7 @@ class _LiveClockState extends State<_LiveClock> {
           style: const TextStyle(fontFamily: 'Inter', 
             fontSize: 28,
             fontWeight: FontWeight.w300,
-            color: Color(0xFF837B6D),
+            color: Color(0xFF6B6457),
             letterSpacing: 2,
           ),
         ),
@@ -232,7 +232,7 @@ class _LiveClockState extends State<_LiveClock> {
           style: TextStyle(fontFamily: 'Inter', 
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: const Color(0xFF837B6D).withValues(alpha: 0.7),
+            color: const Color(0xFF6B6457).withValues(alpha: 0.7),
           ),
         ),
       ],
@@ -276,16 +276,16 @@ class _WidePinLayout extends ConsumerWidget {
                       Text('KeregePOS',
                         style: TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w800, color: AppTheme.primary, letterSpacing: -0.3)),
                       Text('KAZAKHSTAN',
-                        style: TextStyle(fontFamily: 'Inter', fontSize: 9, fontWeight: FontWeight.w600, color: Color(0xFF837B6D), letterSpacing: 2)),
+                        style: TextStyle(fontFamily: 'Inter', fontSize: 9, fontWeight: FontWeight.w600, color: Color(0xFF6B6457), letterSpacing: 2)),
                     ]),
                   ]),
                   const SizedBox(height: 8),
                   Text(l.pinTerminal,
-                    style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF837B6D))),
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF6B6457))),
 
                   const SizedBox(height: 32),
                   Text(l.pinSelectProfile,
-                    style: const TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF837B6D), letterSpacing: 1.5)),
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF6B6457), letterSpacing: 1.5)),
                   const SizedBox(height: 12),
 
                   // Cashier profiles from server
@@ -349,7 +349,7 @@ class _WidePinLayout extends ConsumerWidget {
                       style: const TextStyle(fontFamily: 'Inter', fontSize: 22, fontWeight: FontWeight.w700, color: AppTheme.primary)),
                     const SizedBox(height: 6),
                     Text(l.pinEnterCode,
-                      style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF837B6D))),
+                      style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF6B6457))),
                     const SizedBox(height: 28),
                     _PinDotsAndError(),
                     const SizedBox(height: 28),
@@ -402,10 +402,10 @@ class _NarrowPinLayout extends StatelessWidget {
               style: TextStyle(fontFamily: 'Inter', fontSize: 26, fontWeight: FontWeight.w800, color: AppTheme.primary, letterSpacing: -0.5)),
             const SizedBox(height: 4),
             const Text('KAZAKHSTAN',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF837B6D), letterSpacing: 3)),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF6B6457), letterSpacing: 3)),
             const SizedBox(height: 32),
             Text(l.pinEnterCode,
-              style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF837B6D))),
+              style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF6B6457))),
             const SizedBox(height: 24),
             _PinDotsAndError(),
             _PinLoadingIndicator(),
@@ -471,7 +471,7 @@ class _ProfileCard extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(name, style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600, fontSize: 14, color: AppTheme.primary)),
           const SizedBox(height: 2),
-          Text(subtitle, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF837B6D))),
+          Text(subtitle, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF6B6457))),
           if (hasShift) ...[
             const SizedBox(height: 4),
             Container(
@@ -739,7 +739,7 @@ class _GridFlavor extends ConsumerWidget {
               const SizedBox(width: 10),
               Text(
                 l.pinCashierCountLabel(cashiers.length),
-                style: Hifi.mono(size: 12, color: const Color(0xFF837B6D)),
+                style: Hifi.mono(size: 12, color: const Color(0xFF6B6457)),
               ),
             ]),
             const SizedBox(height: 14),
@@ -826,7 +826,7 @@ class _GridFlavor extends ConsumerWidget {
             Row(children: [
               if (selected != null)
                 Text.rich(
-                  TextSpan(style: Hifi.ui(size: 12, color: const Color(0xFF837B6D)), children: [
+                  TextSpan(style: Hifi.ui(size: 12, color: const Color(0xFF6B6457)), children: [
                     TextSpan(text: l.pinSelectedPrefix),
                     TextSpan(text: selected, style: Hifi.ui(size: 12, weight: FontWeight.w700, color: Hifi.chrome)),
                   ]),
@@ -901,7 +901,7 @@ class _CashierGridTile extends StatelessWidget {
                       style: Hifi.ui(size: 14, weight: FontWeight.w700, color: Hifi.chrome)),
                   const SizedBox(height: 2),
                   Text(role, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: Hifi.ui(size: 11, color: const Color(0xFF837B6D))),
+                      style: Hifi.ui(size: 11, color: const Color(0xFF6B6457))),
                 ],
               )),
             ]),
@@ -1025,11 +1025,11 @@ class _AddCashierTile extends StatelessWidget {
       onTap: null,
       child: DottedBorderBox(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('＋', style: Hifi.ui(size: 26, color: const Color(0xFF837B6D))),
+          Text('＋', style: Hifi.ui(size: 26, color: const Color(0xFF6B6457))),
           const SizedBox(height: 4),
           Text(
             AppLocalizations.of(context)!.pinNewCashier,
-            style: Hifi.ui(size: 12, color: const Color(0xFF837B6D)),
+            style: Hifi.ui(size: 12, color: const Color(0xFF6B6457)),
           ),
         ]),
       ),
@@ -1156,7 +1156,7 @@ class _FirstRunSetupState extends ConsumerState<_FirstRunSetup> {
                 style: const TextStyle(fontFamily: 'Inter', fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.primary, letterSpacing: -0.5)),
               const SizedBox(height: 6),
               Text(l.pinFirstRunSubtitle,
-                style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: Color(0xFF837B6D))),
+                style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: Color(0xFF6B6457))),
               const SizedBox(height: 32),
 
               TextField(

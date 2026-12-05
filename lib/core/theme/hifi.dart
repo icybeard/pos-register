@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
+import '../widgets/tile_hotkeys.dart';
+
 /// Hi-fi design tokens + shared widgets for the "Variant C — Action-grid"
 /// direction locked in the design handoff (hifi/POS Register Hi-fi.html).
 ///
@@ -217,7 +220,7 @@ class _OnlineChip extends StatelessWidget {
           Text('●', style: TextStyle(color: fg, fontSize: 9)),
           const SizedBox(width: 4),
           Text(
-            online ? 'ONLINE' : 'OFFLINE · очередь 3',
+            online ? AppLocalizations.of(context)!.syncOnline : AppLocalizations.of(context)!.syncOffline,
             style: Hifi.ui(size: 11, weight: FontWeight.w600, color: fg).copyWith(letterSpacing: 0.3),
           ),
         ]),
@@ -262,6 +265,11 @@ class ActionTile extends StatelessWidget {
   final double? height;
   final double? fontSize;
   final IconData? icon;
+
+  /// Hotkey label → action for the tiles that print one, for [TileHotkeys].
+  static Map<String, VoidCallback?> bindingsOf(Iterable<ActionTile?> tiles) => {
+        for (final t in tiles) ?t?.hotkey: t?.onTap,
+      };
 
   const ActionTile({
     super.key,
@@ -362,6 +370,13 @@ class ActionGridPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return TileHotkeys(
+      bindings: ActionTile.bindingsOf([...tiles, voidTile, discountTile, payTile]),
+      child: _panel(),
+    );
+  }
+
+  Widget _panel() {
     return Container(
       width: width,
       color: Hifi.chrome,
@@ -456,7 +471,7 @@ class LastAddedStrip extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(title, style: Hifi.ui(size: 13, weight: FontWeight.w600, color: Hifi.chrome), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
-            Text(subtitle, style: Hifi.mono(size: 10, color: const Color(0xFF837B6D)), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(subtitle, style: Hifi.mono(size: 10, color: const Color(0xFF6B6457)), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
         if (!empty)
@@ -702,11 +717,11 @@ class HifiSectionHeader extends StatelessWidget {
           Text(title, style: Hifi.ui(size: 14, weight: FontWeight.w600, color: Hifi.chrome)),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(subtitle!, style: Hifi.ui(size: 11, color: const Color(0xFF837B6D))),
+            Text(subtitle!, style: Hifi.ui(size: 11, color: const Color(0xFF6B6457))),
           ],
         ])),
         if (trailing != null)
-          Text(trailing!, style: Hifi.ui(size: 11, color: const Color(0xFF837B6D))),
+          Text(trailing!, style: Hifi.ui(size: 11, color: const Color(0xFF6B6457))),
       ]),
     );
   }
@@ -857,8 +872,8 @@ class HifiTotals extends StatelessWidget {
   Widget _row(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 1),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text('$label: ', style: Hifi.ui(size: 13, color: const Color(0xFF837B6D))),
-          Text(value, style: Hifi.mono(size: 13, color: const Color(0xFF837B6D))),
+          Text('$label: ', style: Hifi.ui(size: 13, color: const Color(0xFF6B6457))),
+          Text(value, style: Hifi.mono(size: 13, color: const Color(0xFF6B6457))),
         ]),
       );
 }
@@ -898,7 +913,7 @@ class HifiSearchField extends StatelessWidget {
         border: Border.all(color: Hifi.border),
       ),
       child: Row(children: [
-        leading ?? const Icon(Icons.search, size: 18, color: Color(0xFF837B6D)),
+        leading ?? const Icon(Icons.search, size: 18, color: Color(0xFF6B6457)),
         const SizedBox(width: 8),
         Expanded(
           child: TextField(
@@ -913,7 +928,7 @@ class HifiSearchField extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               border: InputBorder.none,
               hintText: hint,
-              hintStyle: Hifi.ui(size: 13, color: const Color(0xFFA59C8B)),
+              hintStyle: Hifi.ui(size: 13, color: const Color(0xFF736B5E)),
             ),
           ),
         ),

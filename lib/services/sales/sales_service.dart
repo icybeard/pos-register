@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 import '../../data/database.dart';
 import '../../data/repositories/receipt_repository.dart';
 import '../../data/repositories/shift_repository.dart';
@@ -126,6 +128,7 @@ class DriftSalesService implements SalesService {
 
   final ShiftRepository _shifts;
   final ReceiptRepository _receipts;
+  static const _uuid = Uuid();
 
   @override
   Future<SalesCompletionResult> completeSale(SalesCompletionInput input) async {
@@ -154,6 +157,9 @@ class DriftSalesService implements SalesService {
       isReturn: input.isReturn,
       refundForReceiptId: input.refundForReceiptId,
       clientId: input.clientId,
+      // A credit sale opens a debt on the server under this id, so the till
+      // and the server name the same debt from the first push.
+      debtId: !input.isReturn && input.debtAmountTiyin > 0 ? _uuid.v4() : null,
       overrideByUserId: input.overrideByUserId,
     );
 

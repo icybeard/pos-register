@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
 import '../../../services/api_client.dart';
+import '../../../core/utils/friendly_error.dart';
 
 /// Экран импорта товаров из Excel
 class ImportScreen extends StatefulWidget {
@@ -39,7 +40,7 @@ class _ImportScreenState extends State<ImportScreen> {
       }
     } on Exception catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
