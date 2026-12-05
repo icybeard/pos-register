@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../services/api_client.dart';
 import '../../../services/sales/shift_service.dart';
 import 'shift_close_screen.dart';
+import '../../../core/utils/friendly_error.dart';
+import '../../../core/l10n/app_localizations.dart';
 
 /// Hi-fi shift-open screen — section 02 in the design handoff.
 ///
@@ -87,7 +89,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
       // Object, not Exception: a disabled ShiftService throws StateError,
       // which used to escape silently and leave the button doing nothing.
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context)!, e))));
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -143,7 +145,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
           Text('Смена №$_shiftNumber уже открыта', style: Hifi.ui(size: 20, weight: FontWeight.w700, color: Hifi.chrome)),
           const SizedBox(height: 8),
           Text('Работайте на кассе, или закройте смену с Z-отчётом.',
-              style: Hifi.ui(size: 13, color: const Color(0xFF837B6D))),
+              style: Hifi.ui(size: 13, color: const Color(0xFF6B6457))),
           const SizedBox(height: 24),
           FilledButton.icon(
             // The app has no named routes: '/pos' used to throw. The shell
@@ -255,8 +257,8 @@ class _ShiftScreenState extends State<ShiftScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          Text('Ожидаемо: ', style: Hifi.ui(size: 13, color: const Color(0xFF837B6D))),
-          Text(Money.formatTenge(_expected), style: Hifi.mono(size: 13, color: const Color(0xFF837B6D))),
+          Text('Ожидаемо: ', style: Hifi.ui(size: 13, color: const Color(0xFF6B6457))),
+          Text(Money.formatTenge(_expected), style: Hifi.mono(size: 13, color: const Color(0xFF6B6457))),
         ]),
         const SizedBox(height: 2),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [

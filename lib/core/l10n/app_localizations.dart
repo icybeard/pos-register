@@ -2129,19 +2129,19 @@ abstract class AppLocalizations {
   /// No description provided for @cashiersRoleAdminDesc.
   ///
   /// In ru, this message translates to:
-  /// **'Полный доступ кроме владельца'**
+  /// **'Всё, кроме прав владельца: товары, персонал, отчёты'**
   String get cashiersRoleAdminDesc;
 
   /// No description provided for @cashiersRoleCashierDesc.
   ///
   /// In ru, this message translates to:
-  /// **'Только продажи и смены'**
+  /// **'Продажи и смена. Возврат и скидка — с PIN старшего'**
   String get cashiersRoleCashierDesc;
 
   /// No description provided for @cashiersRoleSeniorDesc.
   ///
   /// In ru, this message translates to:
-  /// **'Кассир + возвраты и скидки'**
+  /// **'Кассир + возвраты и скидки сам, подтверждает их кассирам'**
   String get cashiersRoleSeniorDesc;
 
   /// No description provided for @debtsOverdue.
@@ -3055,6 +3055,732 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Мой магазин'**
   String get standaloneStoreDefault;
+
+  /// No description provided for @returnsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат'**
+  String get returnsTitle;
+
+  /// No description provided for @returnsSearchHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Номер чека или скан QR чека'**
+  String get returnsSearchHint;
+
+  /// No description provided for @returnsEmptyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Найдите чек для возврата'**
+  String get returnsEmptyTitle;
+
+  /// No description provided for @returnsEmptyHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите № чека или отсканируйте QR'**
+  String get returnsEmptyHint;
+
+  /// No description provided for @returnsNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чек не найден за последние 30 дней'**
+  String get returnsNotFound;
+
+  /// No description provided for @returnsCreditSale.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это продажа в долг — погасите её через «Долги»'**
+  String get returnsCreditSale;
+
+  /// No description provided for @returnsNothingLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'По этому чеку уже всё возвращено'**
+  String get returnsNothingLeft;
+
+  /// No description provided for @returnsNothingPicked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметьте, что возвращают'**
+  String get returnsNothingPicked;
+
+  /// No description provided for @returnsTooMuch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Столько уже не вернуть — найдите чек заново'**
+  String get returnsTooMuch;
+
+  /// No description provided for @returnsNotEnoughCash.
+  ///
+  /// In ru, this message translates to:
+  /// **'В кассе меньше наличных, чем сумма возврата'**
+  String get returnsNotEnoughCash;
+
+  /// No description provided for @returnsFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось оформить возврат. Попробуйте ещё раз.'**
+  String get returnsFailed;
+
+  /// No description provided for @returnsReceiptHeader.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чек №{number} · {time}'**
+  String returnsReceiptHeader(int number, String time);
+
+  /// No description provided for @returnsPieces.
+  ///
+  /// In ru, this message translates to:
+  /// **'шт'**
+  String get returnsPieces;
+
+  /// No description provided for @returnsBought.
+  ///
+  /// In ru, this message translates to:
+  /// **'куплено: {qty}'**
+  String returnsBought(String qty);
+
+  /// No description provided for @returnsBoughtAndReturned.
+  ///
+  /// In ru, this message translates to:
+  /// **'куплено: {qty} · уже вернули: {returned}'**
+  String returnsBoughtAndReturned(String qty, String returned);
+
+  /// No description provided for @returnsColName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наименование'**
+  String get returnsColName;
+
+  /// No description provided for @returnsColQty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вернуть'**
+  String get returnsColQty;
+
+  /// No description provided for @returnsColSum.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма'**
+  String get returnsColSum;
+
+  /// No description provided for @returnsPositions.
+  ///
+  /// In ru, this message translates to:
+  /// **'К возврату: {count} поз.'**
+  String returnsPositions(int count);
+
+  /// No description provided for @returnsTotal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Итого возврат'**
+  String get returnsTotal;
+
+  /// No description provided for @returnsSelectAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать всё'**
+  String get returnsSelectAll;
+
+  /// No description provided for @returnsClearAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Снять всё'**
+  String get returnsClearAll;
+
+  /// No description provided for @returnsNewSearch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Искать чек'**
+  String get returnsNewSearch;
+
+  /// No description provided for @returnsAction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат'**
+  String get returnsAction;
+
+  /// No description provided for @returnsConfirmTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить возврат'**
+  String get returnsConfirmTitle;
+
+  /// No description provided for @returnsConfirmBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдайте покупателю {amount} наличными. Товар вернётся на остаток.'**
+  String returnsConfirmBody(String amount);
+
+  /// No description provided for @returnsApprovalReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат на сумму {amount}'**
+  String returnsApprovalReason(String amount);
+
+  /// No description provided for @returnsDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат оформлен: {amount}'**
+  String returnsDone(String amount);
+
+  /// No description provided for @cartColName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наименование'**
+  String get cartColName;
+
+  /// No description provided for @cartColQty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кол-во'**
+  String get cartColQty;
+
+  /// No description provided for @cartColPrice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Цена'**
+  String get cartColPrice;
+
+  /// No description provided for @cartColTotal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма'**
+  String get cartColTotal;
+
+  /// No description provided for @cartQtyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Количество'**
+  String get cartQtyTitle;
+
+  /// No description provided for @cartTotal.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИТОГО'**
+  String get cartTotal;
+
+  /// No description provided for @posPay.
+  ///
+  /// In ru, this message translates to:
+  /// **'ОПЛАТА'**
+  String get posPay;
+
+  /// No description provided for @posDiscount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скидка'**
+  String get posDiscount;
+
+  /// No description provided for @posNew.
+  ///
+  /// In ru, this message translates to:
+  /// **'＋ Новый'**
+  String get posNew;
+
+  /// No description provided for @posPark.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отложить'**
+  String get posPark;
+
+  /// No description provided for @posParked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытые'**
+  String get posParked;
+
+  /// No description provided for @posSearch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск'**
+  String get posSearch;
+
+  /// No description provided for @posReturn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат'**
+  String get posReturn;
+
+  /// No description provided for @posDebts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Долги'**
+  String get posDebts;
+
+  /// No description provided for @posShortageLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'{name} — {requested} при остатке {onHand}'**
+  String posShortageLine(String name, String requested, String onHand);
+
+  /// No description provided for @posShortageReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продажа ниже остатка: {parts}'**
+  String posShortageReason(String parts);
+
+  /// No description provided for @posDiscountApprovalReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скидка на чек'**
+  String get posDiscountApprovalReason;
+
+  /// No description provided for @posDiscountTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скидка на чек'**
+  String get posDiscountTitle;
+
+  /// No description provided for @posApply.
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить'**
+  String get posApply;
+
+  /// No description provided for @posParkedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отложенные чеки'**
+  String get posParkedTitle;
+
+  /// No description provided for @posParkedLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count} поз. — {amount}'**
+  String posParkedLine(int count, String amount);
+
+  /// No description provided for @posSearchTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск товара'**
+  String get posSearchTitle;
+
+  /// No description provided for @posDeposited.
+  ///
+  /// In ru, this message translates to:
+  /// **'Внесено: {amount}'**
+  String posDeposited(String amount);
+
+  /// No description provided for @posWithdrawn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изъято: {amount}'**
+  String posWithdrawn(String amount);
+
+  /// No description provided for @posCashMoveTooMuch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма больше, чем наличных в кассе'**
+  String get posCashMoveTooMuch;
+
+  /// No description provided for @posCashMoveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось провести операцию. Попробуйте ещё раз.'**
+  String get posCashMoveFailed;
+
+  /// No description provided for @debtsSearchHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имя / телефон'**
+  String get debtsSearchHint;
+
+  /// No description provided for @debtsNone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет должников'**
+  String get debtsNone;
+
+  /// No description provided for @debtsPickClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите клиента'**
+  String get debtsPickClient;
+
+  /// No description provided for @debtsLastOp.
+  ///
+  /// In ru, this message translates to:
+  /// **'{phone} · последняя операция {date}'**
+  String debtsLastOp(String phone, String date);
+
+  /// No description provided for @debtsBalance.
+  ///
+  /// In ru, this message translates to:
+  /// **'ДОЛГ'**
+  String get debtsBalance;
+
+  /// No description provided for @debtsNoHistory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет операций'**
+  String get debtsNoHistory;
+
+  /// No description provided for @debtsColDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'ДАТА'**
+  String get debtsColDate;
+
+  /// No description provided for @debtsColOp.
+  ///
+  /// In ru, this message translates to:
+  /// **'ОПЕРАЦИЯ'**
+  String get debtsColOp;
+
+  /// No description provided for @debtsColSum.
+  ///
+  /// In ru, this message translates to:
+  /// **'СУММА'**
+  String get debtsColSum;
+
+  /// No description provided for @debtsEntrySale.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продажа в долг'**
+  String get debtsEntrySale;
+
+  /// No description provided for @debtsEntryPayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Погашение'**
+  String get debtsEntryPayment;
+
+  /// No description provided for @debtsToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'сегодня'**
+  String get debtsToday;
+
+  /// No description provided for @debtsDaysAgo.
+  ///
+  /// In ru, this message translates to:
+  /// **'{days} дн.'**
+  String debtsDaysAgo(int days);
+
+  /// No description provided for @debtsPayFor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Погасить {name} · {amount}'**
+  String debtsPayFor(String name, String amount);
+
+  /// No description provided for @debtsPayAccept.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять'**
+  String get debtsPayAccept;
+
+  /// No description provided for @debtsPayTooMuch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это больше долга ({amount})'**
+  String debtsPayTooMuch(String amount);
+
+  /// No description provided for @debtsPayFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось провести погашение. Проверьте связь с сервером.'**
+  String get debtsPayFailed;
+
+  /// No description provided for @debtsPayPartial.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принято только {amount} — остальное не прошло, попробуйте ещё раз'**
+  String debtsPayPartial(String amount);
+
+  /// No description provided for @debtsDrawerFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Погашение записано, но сумма не попала в кассу. Внесите {amount} вручную.'**
+  String debtsDrawerFailed(String amount);
+
+  /// No description provided for @debtsLoadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить долги. Проверьте связь с сервером.'**
+  String get debtsLoadFailed;
+
+  /// No description provided for @debtsRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить'**
+  String get debtsRetry;
+
+  /// No description provided for @debtsClose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get debtsClose;
+
+  /// No description provided for @debtsRefresh.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить'**
+  String get debtsRefresh;
+
+  /// No description provided for @debtsOverdueOnly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Старше 14 дней'**
+  String get debtsOverdueOnly;
+
+  /// No description provided for @debtsShowAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все должники'**
+  String get debtsShowAll;
+
+  /// No description provided for @debtsPayButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Погасить долг'**
+  String get debtsPayButton;
+
+  /// No description provided for @debtsPaidFrom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принято {amount} от {name}'**
+  String debtsPaidFrom(String amount, String name);
+
+  /// No description provided for @auditOpInsert.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создание'**
+  String get auditOpInsert;
+
+  /// No description provided for @auditOpUpdate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменение'**
+  String get auditOpUpdate;
+
+  /// No description provided for @auditOpDelete.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удаление'**
+  String get auditOpDelete;
+
+  /// No description provided for @auditEntityProduct.
+  ///
+  /// In ru, this message translates to:
+  /// **'Товар'**
+  String get auditEntityProduct;
+
+  /// No description provided for @auditEntityReceipt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чек'**
+  String get auditEntityReceipt;
+
+  /// No description provided for @auditEntityShift.
+  ///
+  /// In ru, this message translates to:
+  /// **'Смена'**
+  String get auditEntityShift;
+
+  /// No description provided for @auditEntityDebt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Долг'**
+  String get auditEntityDebt;
+
+  /// No description provided for @auditEntityDebtPayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата долга'**
+  String get auditEntityDebtPayment;
+
+  /// No description provided for @auditEntityClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент'**
+  String get auditEntityClient;
+
+  /// No description provided for @auditEntityUser.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сотрудник'**
+  String get auditEntityUser;
+
+  /// No description provided for @auditEntityCategory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Категория'**
+  String get auditEntityCategory;
+
+  /// No description provided for @auditEntityGoodsReceipt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приёмка товара'**
+  String get auditEntityGoodsReceipt;
+
+  /// No description provided for @auditEntitySupplier.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поставщик'**
+  String get auditEntitySupplier;
+
+  /// No description provided for @auditEntityStockMovement.
+  ///
+  /// In ru, this message translates to:
+  /// **'Движение товара'**
+  String get auditEntityStockMovement;
+
+  /// No description provided for @auditWhen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время'**
+  String get auditWhen;
+
+  /// No description provided for @auditWho.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто'**
+  String get auditWho;
+
+  /// No description provided for @auditObject.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объект'**
+  String get auditObject;
+
+  /// No description provided for @auditSystem.
+  ///
+  /// In ru, this message translates to:
+  /// **'система'**
+  String get auditSystem;
+
+  /// No description provided for @auditBefore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get auditBefore;
+
+  /// No description provided for @auditAfter.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стало'**
+  String get auditAfter;
+
+  /// No description provided for @auditLoadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить журнал. Проверьте связь с сервером.'**
+  String get auditLoadFailed;
+
+  /// No description provided for @deliveryFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось провести приёмку. Проверьте связь с сервером.'**
+  String get deliveryFailed;
+
+  /// No description provided for @deliveryCreateProductFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось создать товар. Проверьте поля и связь.'**
+  String get deliveryCreateProductFailed;
+
+  /// No description provided for @deliveryCreateSupplierFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось добавить поставщика.'**
+  String get deliveryCreateSupplierFailed;
+
+  /// No description provided for @deliveryReceiptLines.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приёмка · {count} поз.'**
+  String deliveryReceiptLines(int count);
+
+  /// No description provided for @errNoConnection.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связи с сервером. Проверьте интернет.'**
+  String get errNoConnection;
+
+  /// No description provided for @errForbidden.
+  ///
+  /// In ru, this message translates to:
+  /// **'Недостаточно прав для этого действия.'**
+  String get errForbidden;
+
+  /// No description provided for @errNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не найдено — возможно, уже удалено.'**
+  String get errNotFound;
+
+  /// No description provided for @errConflict.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные уже изменились. Обновите и повторите.'**
+  String get errConflict;
+
+  /// No description provided for @errInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте введённые данные.'**
+  String get errInvalid;
+
+  /// No description provided for @errServer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка сервера. Попробуйте позже.'**
+  String get errServer;
+
+  /// No description provided for @errUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что-то пошло не так. Попробуйте ещё раз.'**
+  String get errUnknown;
+
+  /// No description provided for @cashiersRoleManagerDesc.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как старший кассир; в админ-панели — товары и приёмка'**
+  String get cashiersRoleManagerDesc;
+
+  /// No description provided for @syncOnline.
+  ///
+  /// In ru, this message translates to:
+  /// **'В СЕТИ'**
+  String get syncOnline;
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'НЕТ СЕТИ'**
+  String get syncOffline;
+
+  /// No description provided for @syncOfflineQueued.
+  ///
+  /// In ru, this message translates to:
+  /// **'НЕТ СЕТИ · {count}'**
+  String syncOfflineQueued(int count);
+
+  /// No description provided for @syncQueued.
+  ///
+  /// In ru, this message translates to:
+  /// **'ОЧЕРЕДЬ · {count}'**
+  String syncQueued(int count);
+
+  /// No description provided for @syncStale.
+  ///
+  /// In ru, this message translates to:
+  /// **'СТАРЫЕ ДАННЫЕ'**
+  String get syncStale;
+
+  /// No description provided for @syncStuck.
+  ///
+  /// In ru, this message translates to:
+  /// **'ЗАСТРЯЛО · {count}'**
+  String syncStuck(int count);
+
+  /// No description provided for @syncNever.
+  ///
+  /// In ru, this message translates to:
+  /// **'НЕ СИНХР.'**
+  String get syncNever;
 }
 
 class _AppLocalizationsDelegate

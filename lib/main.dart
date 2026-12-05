@@ -46,6 +46,7 @@ import 'services/locale/locale_store.dart';
 import 'services/auth/bcrypt_pin_verifier.dart';
 import 'data/repositories/product_repository.dart';
 import 'services/products/product_catalog_service.dart';
+import 'services/sales/return_service.dart';
 import 'services/sales/sales_service.dart';
 import 'services/sales/shift_service.dart';
 import 'services/sync/sync_status_service.dart';
@@ -53,6 +54,7 @@ import 'services/override/manager_override_service.dart';
 import 'services/override/server_override_check.dart';
 import 'services/override/oversell_guard.dart';
 import 'data/repositories/cashier_repository.dart';
+import 'data/repositories/client_repository.dart';
 import 'data/repositories/stock_movement_repository.dart';
 import 'features/sales/sales_guards.dart';
 import 'features/auth/controllers/auth_controller.dart';
@@ -491,10 +493,21 @@ class _PosAppState extends State<PosApp> {
                 storeId: _activeStoreId,
               );
 
+    // Returns and the credit-sale client list read the register's own
+    // database, so they work offline; null until the register is activated.
+    final ReturnService? returnService = _activeTenantId == null
+        ? null
+        : ReturnService(_db, tenantId: _activeTenantId!, sales: salesService);
+    final ClientRepository? clientRepository = _activeTenantId == null
+        ? null
+        : ClientRepository(_db, tenantId: _activeTenantId!);
+
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: _apiClient),
         Provider<ShiftService>.value(value: shiftService),
+        Provider<ReturnService?>.value(value: returnService),
+        Provider<ClientRepository?>.value(value: clientRepository),
         // Real bundle when drift-sales + register activation are both in
         // place; disabled-default otherwise. The instance lives in state
         // (built once at boot, refreshed when tenant id loads from secure
@@ -794,8 +807,10 @@ class _MainShellState extends ConsumerState<_MainShell> {
   /// endpoint isn't implemented server-side anyway, so the call always
   /// 404s. The exception is silently caught downstream, but the noisy
   /// log line confused real testing sessions.
+  /// A manager works the till like a senior cashier (own shift, approves
+  /// returns and discounts); the back office stays with owner and admin.
   bool get _isCashier =>
-      widget.role == 'cashier' || widget.role == 'senior_cashier';
+      widget.role == 'cashier' || widget.role == 'senior_cashier' || widget.role == 'manager';
 
   ProductCatalogService _buildCatalogService() {
     if (widget.tenantId == null) {
@@ -933,7 +948,10 @@ class _MainShellState extends ConsumerState<_MainShell> {
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.f1): () => setState(() => _currentPage = _PageId.pos),
         const SingleActivator(LogicalKeyboardKey.f2): () => setState(() => _currentPage = _PageId.shift),
-        const SingleActivator(LogicalKeyboardKey.f3): () => setState(() => _currentPage = _PageId.products),
+        // Products is an owner/admin page; a cashier's F3 is the sale
+        // screen's «Поиск» tile (see TileHotkeys), never the catalogue.
+        if (_isOwner)
+          const SingleActivator(LogicalKeyboardKey.f3): () => setState(() => _currentPage = _PageId.products),
         const SingleActivator(LogicalKeyboardKey.f4): () => setState(() => _currentPage = _PageId.debts),
         const SingleActivator(LogicalKeyboardKey.escape): _handleEscapeSwitchCashier,
       },
@@ -1083,10 +1101,15 @@ class _MainShellState extends ConsumerState<_MainShell> {
               width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(color: cs.outline.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(2)),
             ),
-            _BottomSheetItem(icon: Icons.inventory_2_outlined, label: l.navProductsShort,
-              onTap: () { Navigator.pop(ctx); setState(() => _currentPage = _PageId.products); }),
-            _BottomSheetItem(icon: Icons.people_outline, label: l.navStaffShort,
-              onTap: () { Navigator.pop(ctx); setState(() => _currentPage = _PageId.cashiers); }),
+            // Same reach as the wide layout: cashiers get the pages their
+            // sale-screen tiles already open (Долги, Настройки); catalogue,
+            // staff and the back office stay with owner and admin.
+            if (_isOwner) ...[
+              _BottomSheetItem(icon: Icons.inventory_2_outlined, label: l.navProductsShort,
+                onTap: () { Navigator.pop(ctx); setState(() => _currentPage = _PageId.products); }),
+              _BottomSheetItem(icon: Icons.people_outline, label: l.navStaffShort,
+                onTap: () { Navigator.pop(ctx); setState(() => _currentPage = _PageId.cashiers); }),
+            ],
             _BottomSheetItem(icon: Icons.account_balance_wallet_outlined, label: l.navDebtsShort,
               onTap: () { Navigator.pop(ctx); setState(() => _currentPage = _PageId.debts); }),
             if (_isOwner) ...[
@@ -1318,7 +1341,7 @@ class _MainShellSidebar extends StatelessWidget {
                   width: 36, height: 36,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                        colors: [Color(0xFFBF5F30), Color(0xFFA44D24)]),
+                        colors: [Color(0xFFA6512A), Color(0xFFA44D24)]),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
@@ -1464,12 +1487,22 @@ class _SidebarNavItem extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.fromLTRB(11, 11, 14, 11),
           decoration: BoxDecoration(
             color: selected ? AppTheme.sidebarActiveBg : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(children: [
+            // Accent bar: the selected row reads at a glance, not only by
+            // its slightly lighter background.
+            Container(
+              width: 3,
+              height: 18,
+              decoration: BoxDecoration(
+                color: selected ? AppTheme.sidebarActiveText : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
             Icon(icon, size: 18,
               color: selected ? AppTheme.sidebarActiveText : AppTheme.sidebarText),
             const SizedBox(width: 14),

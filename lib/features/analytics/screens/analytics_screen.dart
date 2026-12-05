@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../services/api_client.dart';
+import '../analytics_source.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   final ApiClient api;
@@ -56,95 +56,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Future<void> _load() async {
     if (_loading && _sales != null) return; // avoid double-load on auto-refresh
     setState(() => _loading = _sales == null); // only show spinner on first load
-    try {
-      final dateFrom = _dateRange?.start.toIso8601String().substring(0, 10);
-      final dateTo = _dateRange?.end.toIso8601String().substring(0, 10);
-      final results = await Future.wait([
-        widget.api.getSalesSummary(),
-        widget.api.getTopProducts(),
-        widget.api.getPaymentBreakdown(),
-        widget.api.getInventoryAlerts(),
-        widget.api.getDebtSummary(),
-        widget.api.getCashierPerformance(dateFrom: dateFrom, dateTo: dateTo),
-        widget.api.getAverageReceipt(),
-        widget.api.getRevenueByProduct(dateFrom: dateFrom, dateTo: dateTo, limit: 20),
-      ]);
-      if (mounted) {
-        final avgData = results[6];
-        setState(() {
-          _sales = results[0];
-          _topProducts = (results[1]['products'] as List?) ?? [];
-          _payments = results[2];
-          _alerts = (results[3]['alerts'] as List?) ?? [];
-          _debts = results[4];
-          _cashiers = (results[5]['cashiers'] as List?) ?? [];
-          _avgReceiptTiyin = (avgData['average'] as num?)?.toInt() ?? 0;
-          _avgReceiptCount = (avgData['count'] as num?)?.toInt() ?? 0;
-          _revenueByProduct = (results[7]['products'] as List?) ?? [];
-          _loading = false;
-        });
-      }
-    } on Exception catch (_) {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  void _showExportDialog(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    final reports = <String, String>{
-      'sales': l.analyticsTitle,
-      'products': l.analyticsTopProducts,
-      'revenue-by-product': l.analyticsRevenueByProduct,
-      'cashier-performance': l.analyticsCashiers,
-      'debts': l.analyticsDebts,
-      'audit-log': l.analyticsTitle,
-    };
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(l.analyticsExport, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          ),
-          ...reports.entries.map((e) => ListTile(
-            leading: const Icon(Icons.table_chart_rounded),
-            title: Text(e.value),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              TextButton(
-                onPressed: () { Navigator.pop(ctx); _doExport(e.key, 'xlsx'); },
-                child: const Text('XLSX'),
-              ),
-              TextButton(
-                onPressed: () { Navigator.pop(ctx); _doExport(e.key, 'csv'); },
-                child: const Text('CSV'),
-              ),
-            ]),
-          )),
-          const SizedBox(height: 8),
-        ]),
-      ),
-    );
-  }
-
-  Future<void> _doExport(String reportType, String format) async {
-    try {
-      final dateFrom = _dateRange?.start.toIso8601String().substring(0, 10);
-      final dateTo = _dateRange?.end.toIso8601String().substring(0, 10);
-      final bytes = await widget.api.exportReport(reportType, format: format, dateFrom: dateFrom, dateTo: dateTo);
-      final dir = Directory.systemTemp;
-      final file = File('${dir.path}/${reportType}_${DateTime.now().millisecondsSinceEpoch}.$format');
-      await file.writeAsBytes(bytes);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('${AppLocalizations.of(context)!.analyticsExportSuccess}: ${file.path}'),
-        ));
-      }
-    } on Exception catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-      }
-    }
+    // Sections whose call fails come back empty; the page itself never throws.
+    final data = await AnalyticsSource(widget.api).load(range: _dateRange);
+    if (!mounted) return;
+    setState(() {
+      _sales = data.sales;
+      _topProducts = data.topProducts;
+      _payments = data.payments;
+      _alerts = data.alerts;
+      _debts = data.debts;
+      _cashiers = data.cashiers;
+      _avgReceiptTiyin = data.averageTiyin;
+      _avgReceiptCount = data.receiptCount;
+      _revenueByProduct = data.topProducts;
+      _loading = false;
+    });
   }
 
   @override
@@ -185,12 +111,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ),
               ]),
               const SizedBox(width: 8),
-              IconButton(
-                onPressed: () => _showExportDialog(context),
-                icon: const Icon(Icons.download_rounded),
-                tooltip: l.analyticsExport,
-              ),
-              const SizedBox(width: 4),
               IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: l.refresh),
             ]),
           )),

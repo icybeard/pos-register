@@ -1096,13 +1096,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cashiersResetPinSuccess => 'PIN сброшен';
 
   @override
-  String get cashiersRoleAdminDesc => 'Полный доступ кроме владельца';
+  String get cashiersRoleAdminDesc =>
+      'Всё, кроме прав владельца: товары, персонал, отчёты';
 
   @override
-  String get cashiersRoleCashierDesc => 'Только продажи и смены';
+  String get cashiersRoleCashierDesc =>
+      'Продажи и смена. Возврат и скидка — с PIN старшего';
 
   @override
-  String get cashiersRoleSeniorDesc => 'Кассир + возвраты и скидки';
+  String get cashiersRoleSeniorDesc =>
+      'Кассир + возвраты и скидки сам, подтверждает их кассирам';
 
   @override
   String get debtsOverdue => 'Просрочено';
@@ -1599,4 +1602,423 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get standaloneStoreDefault => 'Мой магазин';
+
+  @override
+  String get returnsTitle => 'Возврат';
+
+  @override
+  String get returnsSearchHint => 'Номер чека или скан QR чека';
+
+  @override
+  String get returnsEmptyTitle => 'Найдите чек для возврата';
+
+  @override
+  String get returnsEmptyHint => 'Введите № чека или отсканируйте QR';
+
+  @override
+  String get returnsNotFound => 'Чек не найден за последние 30 дней';
+
+  @override
+  String get returnsCreditSale =>
+      'Это продажа в долг — погасите её через «Долги»';
+
+  @override
+  String get returnsNothingLeft => 'По этому чеку уже всё возвращено';
+
+  @override
+  String get returnsNothingPicked => 'Отметьте, что возвращают';
+
+  @override
+  String get returnsTooMuch => 'Столько уже не вернуть — найдите чек заново';
+
+  @override
+  String get returnsNotEnoughCash =>
+      'В кассе меньше наличных, чем сумма возврата';
+
+  @override
+  String get returnsFailed =>
+      'Не удалось оформить возврат. Попробуйте ещё раз.';
+
+  @override
+  String returnsReceiptHeader(int number, String time) {
+    return 'Чек №$number · $time';
+  }
+
+  @override
+  String get returnsPieces => 'шт';
+
+  @override
+  String returnsBought(String qty) {
+    return 'куплено: $qty';
+  }
+
+  @override
+  String returnsBoughtAndReturned(String qty, String returned) {
+    return 'куплено: $qty · уже вернули: $returned';
+  }
+
+  @override
+  String get returnsColName => 'Наименование';
+
+  @override
+  String get returnsColQty => 'Вернуть';
+
+  @override
+  String get returnsColSum => 'Сумма';
+
+  @override
+  String returnsPositions(int count) {
+    return 'К возврату: $count поз.';
+  }
+
+  @override
+  String get returnsTotal => 'Итого возврат';
+
+  @override
+  String get returnsSelectAll => 'Выбрать всё';
+
+  @override
+  String get returnsClearAll => 'Снять всё';
+
+  @override
+  String get returnsNewSearch => 'Искать чек';
+
+  @override
+  String get returnsAction => 'Возврат';
+
+  @override
+  String get returnsConfirmTitle => 'Подтвердить возврат';
+
+  @override
+  String returnsConfirmBody(String amount) {
+    return 'Выдайте покупателю $amount наличными. Товар вернётся на остаток.';
+  }
+
+  @override
+  String returnsApprovalReason(String amount) {
+    return 'Возврат на сумму $amount';
+  }
+
+  @override
+  String returnsDone(String amount) {
+    return 'Возврат оформлен: $amount';
+  }
+
+  @override
+  String get cartColName => 'Наименование';
+
+  @override
+  String get cartColQty => 'Кол-во';
+
+  @override
+  String get cartColPrice => 'Цена';
+
+  @override
+  String get cartColTotal => 'Сумма';
+
+  @override
+  String get cartQtyTitle => 'Количество';
+
+  @override
+  String get cartTotal => 'ИТОГО';
+
+  @override
+  String get posPay => 'ОПЛАТА';
+
+  @override
+  String get posDiscount => 'Скидка';
+
+  @override
+  String get posNew => '＋ Новый';
+
+  @override
+  String get posPark => 'Отложить';
+
+  @override
+  String get posParked => 'Открытые';
+
+  @override
+  String get posSearch => 'Поиск';
+
+  @override
+  String get posReturn => 'Возврат';
+
+  @override
+  String get posDebts => 'Долги';
+
+  @override
+  String posShortageLine(String name, String requested, String onHand) {
+    return '$name — $requested при остатке $onHand';
+  }
+
+  @override
+  String posShortageReason(String parts) {
+    return 'Продажа ниже остатка: $parts';
+  }
+
+  @override
+  String get posDiscountApprovalReason => 'Скидка на чек';
+
+  @override
+  String get posDiscountTitle => 'Скидка на чек';
+
+  @override
+  String get posApply => 'Применить';
+
+  @override
+  String get posParkedTitle => 'Отложенные чеки';
+
+  @override
+  String posParkedLine(int count, String amount) {
+    return '$count поз. — $amount';
+  }
+
+  @override
+  String get posSearchTitle => 'Поиск товара';
+
+  @override
+  String posDeposited(String amount) {
+    return 'Внесено: $amount';
+  }
+
+  @override
+  String posWithdrawn(String amount) {
+    return 'Изъято: $amount';
+  }
+
+  @override
+  String get posCashMoveTooMuch => 'Сумма больше, чем наличных в кассе';
+
+  @override
+  String get posCashMoveFailed =>
+      'Не удалось провести операцию. Попробуйте ещё раз.';
+
+  @override
+  String get debtsSearchHint => 'Имя / телефон';
+
+  @override
+  String get debtsNone => 'Нет должников';
+
+  @override
+  String get debtsPickClient => 'Выберите клиента';
+
+  @override
+  String debtsLastOp(String phone, String date) {
+    return '$phone · последняя операция $date';
+  }
+
+  @override
+  String get debtsBalance => 'ДОЛГ';
+
+  @override
+  String get debtsNoHistory => 'Нет операций';
+
+  @override
+  String get debtsColDate => 'ДАТА';
+
+  @override
+  String get debtsColOp => 'ОПЕРАЦИЯ';
+
+  @override
+  String get debtsColSum => 'СУММА';
+
+  @override
+  String get debtsEntrySale => 'Продажа в долг';
+
+  @override
+  String get debtsEntryPayment => 'Погашение';
+
+  @override
+  String get debtsToday => 'сегодня';
+
+  @override
+  String debtsDaysAgo(int days) {
+    return '$days дн.';
+  }
+
+  @override
+  String debtsPayFor(String name, String amount) {
+    return 'Погасить $name · $amount';
+  }
+
+  @override
+  String get debtsPayAccept => 'Принять';
+
+  @override
+  String debtsPayTooMuch(String amount) {
+    return 'Это больше долга ($amount)';
+  }
+
+  @override
+  String get debtsPayFailed =>
+      'Не удалось провести погашение. Проверьте связь с сервером.';
+
+  @override
+  String debtsPayPartial(String amount) {
+    return 'Принято только $amount — остальное не прошло, попробуйте ещё раз';
+  }
+
+  @override
+  String debtsDrawerFailed(String amount) {
+    return 'Погашение записано, но сумма не попала в кассу. Внесите $amount вручную.';
+  }
+
+  @override
+  String get debtsLoadFailed =>
+      'Не удалось загрузить долги. Проверьте связь с сервером.';
+
+  @override
+  String get debtsRetry => 'Повторить';
+
+  @override
+  String get debtsClose => 'Закрыть';
+
+  @override
+  String get debtsRefresh => 'Обновить';
+
+  @override
+  String get debtsOverdueOnly => 'Старше 14 дней';
+
+  @override
+  String get debtsShowAll => 'Все должники';
+
+  @override
+  String get debtsPayButton => 'Погасить долг';
+
+  @override
+  String debtsPaidFrom(String amount, String name) {
+    return 'Принято $amount от $name';
+  }
+
+  @override
+  String get auditOpInsert => 'Создание';
+
+  @override
+  String get auditOpUpdate => 'Изменение';
+
+  @override
+  String get auditOpDelete => 'Удаление';
+
+  @override
+  String get auditEntityProduct => 'Товар';
+
+  @override
+  String get auditEntityReceipt => 'Чек';
+
+  @override
+  String get auditEntityShift => 'Смена';
+
+  @override
+  String get auditEntityDebt => 'Долг';
+
+  @override
+  String get auditEntityDebtPayment => 'Оплата долга';
+
+  @override
+  String get auditEntityClient => 'Клиент';
+
+  @override
+  String get auditEntityUser => 'Сотрудник';
+
+  @override
+  String get auditEntityCategory => 'Категория';
+
+  @override
+  String get auditEntityGoodsReceipt => 'Приёмка товара';
+
+  @override
+  String get auditEntitySupplier => 'Поставщик';
+
+  @override
+  String get auditEntityStockMovement => 'Движение товара';
+
+  @override
+  String get auditWhen => 'Время';
+
+  @override
+  String get auditWho => 'Кто';
+
+  @override
+  String get auditObject => 'Объект';
+
+  @override
+  String get auditSystem => 'система';
+
+  @override
+  String get auditBefore => 'Было';
+
+  @override
+  String get auditAfter => 'Стало';
+
+  @override
+  String get auditLoadFailed =>
+      'Не удалось загрузить журнал. Проверьте связь с сервером.';
+
+  @override
+  String get deliveryFailed =>
+      'Не удалось провести приёмку. Проверьте связь с сервером.';
+
+  @override
+  String get deliveryCreateProductFailed =>
+      'Не удалось создать товар. Проверьте поля и связь.';
+
+  @override
+  String get deliveryCreateSupplierFailed => 'Не удалось добавить поставщика.';
+
+  @override
+  String deliveryReceiptLines(int count) {
+    return 'Приёмка · $count поз.';
+  }
+
+  @override
+  String get errNoConnection => 'Нет связи с сервером. Проверьте интернет.';
+
+  @override
+  String get errForbidden => 'Недостаточно прав для этого действия.';
+
+  @override
+  String get errNotFound => 'Не найдено — возможно, уже удалено.';
+
+  @override
+  String get errConflict => 'Данные уже изменились. Обновите и повторите.';
+
+  @override
+  String get errInvalid => 'Проверьте введённые данные.';
+
+  @override
+  String get errServer => 'Ошибка сервера. Попробуйте позже.';
+
+  @override
+  String get errUnknown => 'Что-то пошло не так. Попробуйте ещё раз.';
+
+  @override
+  String get cashiersRoleManagerDesc =>
+      'Как старший кассир; в админ-панели — товары и приёмка';
+
+  @override
+  String get syncOnline => 'В СЕТИ';
+
+  @override
+  String get syncOffline => 'НЕТ СЕТИ';
+
+  @override
+  String syncOfflineQueued(int count) {
+    return 'НЕТ СЕТИ · $count';
+  }
+
+  @override
+  String syncQueued(int count) {
+    return 'ОЧЕРЕДЬ · $count';
+  }
+
+  @override
+  String get syncStale => 'СТАРЫЕ ДАННЫЕ';
+
+  @override
+  String syncStuck(int count) {
+    return 'ЗАСТРЯЛО · $count';
+  }
+
+  @override
+  String get syncNever => 'НЕ СИНХР.';
 }

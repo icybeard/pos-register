@@ -1,17 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
-import '../../../services/api_client.dart';
+import '../../../services/sales/return_service.dart';
+import '../role_gate.dart';
 
-/// Section 04 — Returns / receipt lookup.
+/// Returns: find a sale this till made (by number or the id in its QR),
+/// pick what comes back, hand the money back in cash.
 ///
-/// Search by receipt number → line-level selection with qty stepper → right
-/// action grid for reason, photo, refund. Writes a return_event and triggers
-/// a short fiscal return slip on confirm.
+/// The return is a new receipt written locally and synced like a sale (see
+/// [ReturnService]); stock goes back on the shelf. A cashier needs a senior's
+/// PIN, senior roles return on their own (see [approveIfNeeded]).
 class ReturnsScreen extends StatefulWidget {
-  final ApiClient api;
+  const ReturnsScreen({
+    super.key,
+    required this.shiftId,
+    required this.cashierId,
+    required this.cashierName,
+    required this.role,
+  });
+
+  final String? shiftId;
+  final String cashierId;
   final String cashierName;
-  const ReturnsScreen({super.key, required this.api, required this.cashierName});
+  final String role;
 
   @override
   State<ReturnsScreen> createState() => _ReturnsScreenState();
@@ -19,11 +34,14 @@ class ReturnsScreen extends StatefulWidget {
 
 class _ReturnsScreenState extends State<ReturnsScreen> {
   final _searchCtrl = TextEditingController();
-  bool _searching = false;
-  Map<String, dynamic>? _receipt;
+  bool _busy = false;
+  ReturnableReceipt? _receipt;
   String? _error;
-  final Map<int, bool> _picked = {};
-  final Map<int, int> _qty = {};
+
+  /// Item id → units going back (pieces, or grams for weighted goods).
+  final Map<String, int> _picked = {};
+
+  static const _muted = Color(0xFF645E52);
 
   @override
   void dispose() {
@@ -31,141 +49,139 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     super.dispose();
   }
 
+  ReturnService? get _service => context.read<ReturnService?>();
+
+  String _refusalText(AppLocalizations l, ReturnRefusal r) => switch (r) {
+        ReturnRefusal.notFound => l.returnsNotFound,
+        ReturnRefusal.creditSale => l.returnsCreditSale,
+        ReturnRefusal.nothingPicked => l.returnsNothingPicked,
+        ReturnRefusal.tooMuch => l.returnsTooMuch,
+        ReturnRefusal.notEnoughCash => l.returnsNotEnoughCash,
+      };
+
   Future<void> _lookup(String q) async {
-    final query = q.trim();
-    if (query.isEmpty) return;
+    final l = AppLocalizations.of(context)!;
+    final service = _service;
+    if (q.trim().isEmpty || service == null) return;
     setState(() {
-      _searching = true;
+      _busy = true;
       _error = null;
     });
     try {
-      // Best-effort receipt lookup: server exposes getReceipt by id. Cashiers
-      // usually scan a QR that contains the internal id; if they type a human
-      // receipt number we fall back to a listing.
-      final resp = await widget.api.getReceipt(query);
+      final found = await service.find(q, currentShiftId: widget.shiftId);
       if (!mounted) return;
       setState(() {
-        _receipt = resp;
-        _searching = false;
-        final lines = (resp['Lines'] as List<dynamic>?) ?? const <dynamic>[];
+        _receipt = found;
         _picked.clear();
-        _qty.clear();
-        for (int i = 0; i < lines.length; i++) {
-          final line = lines[i] as Map<String, dynamic>;
-          _qty[i] = (line['Quantity'] as num?)?.toInt() ?? 1;
-        }
+        _error = found.hasAnythingLeft ? null : l.returnsNothingLeft;
       });
-    } on Exception catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _searching = false;
-        _error = 'Чек не найден: $e';
-      });
+    } on ReturnRefused catch (e) {
+      if (mounted) setState(() => _error = _refusalText(l, e.reason));
+    } on Object catch (e) {
+      debugPrint('[ReturnsScreen] lookup failed: $e');
+      if (mounted) setState(() => _error = l.returnsFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  int get _refundTotal {
-    if (_receipt == null) return 0;
-    final lines = (_receipt!['Lines'] as List<dynamic>?) ?? const <dynamic>[];
-    var sum = 0;
-    for (int i = 0; i < lines.length; i++) {
-      if (_picked[i] == true) {
-        final line = lines[i] as Map<String, dynamic>;
-        final price = (line['UnitPrice'] as num?)?.toInt() ?? 0;
-        sum += price * (_qty[i] ?? 0);
+  int get _refundTotal => _receipt?.refundTiyin(_picked) ?? 0;
+
+  void _toggle(ReturnableLine line) {
+    if (line.remainingUnits <= 0) return;
+    setState(() {
+      if (_picked.containsKey(line.item.id)) {
+        _picked.remove(line.item.id);
+      } else {
+        _picked[line.item.id] = line.remainingUnits;
       }
-    }
-    return sum;
+    });
+  }
+
+  void _pickAll() {
+    final r = _receipt;
+    if (r == null) return;
+    setState(() {
+      for (final line in r.lines) {
+        if (line.remainingUnits > 0) _picked[line.item.id] = line.remainingUnits;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Hifi.canvas,
       body: Column(children: [
-        // Push-routed flow — see shift_close_screen for the same pattern.
         HifiChrome(
           leading: BackButton(color: Colors.white, onPressed: () => Navigator.of(context).maybePop()),
-          shiftNumber: 'Возврат',
+          shiftNumber: l.returnsTitle,
           cashierName: widget.cashierName,
         ),
         Expanded(
           child: Row(children: [
-            Expanded(child: _leftPane()),
-            _rightPanel(),
+            Expanded(child: _leftPane(l)),
+            _rightPanel(l),
           ]),
         ),
       ]),
     );
   }
 
-  Widget _leftPane() {
+  Widget _leftPane(AppLocalizations l) {
+    final r = _receipt;
     return Container(
       color: Hifi.paneBg,
       padding: const EdgeInsets.all(10),
       child: Column(children: [
         HifiSearchField(
           controller: _searchCtrl,
-          hint: 'Номер чека или скан QR чека',
+          hint: l.returnsSearchHint,
           autofocus: true,
           onSubmitted: _lookup,
         ),
         const SizedBox(height: 8),
-        if (_searching) const LinearProgressIndicator(minHeight: 2),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(_error!, style: Hifi.ui(size: 12, color: Hifi.danger)),
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
+        if (widget.shiftId == null) _notice(l.posOpenShiftFirst),
+        if (_error != null) _notice(_error!),
+        if (r != null) ...[
+          HifiSectionHeader(
+            icon: '↩️',
+            title: l.returnsReceiptHeader(r.receipt.receiptNumber, _time(r.receipt.createdAt)),
+            trailing: Money.formatTenge(r.receipt.totalAmountTiyin),
           ),
-        if (_receipt != null) ...[
-          _receiptHeader(),
           const SizedBox(height: 8),
-          Expanded(child: _linesTable()),
-          _totalsRow(),
+          Expanded(child: _linesTable(l, r)),
+          _totalsRow(l),
         ] else
-          Expanded(child: _emptyState()),
+          Expanded(child: _emptyState(l)),
       ]),
     );
   }
 
-  Widget _emptyState() => Center(
+  Widget _notice(String text) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(text, style: Hifi.ui(size: 13, color: Hifi.danger)),
+      );
+
+  Widget _emptyState(AppLocalizations l) => Center(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.receipt_long_outlined, size: 64, color: Hifi.border),
           const SizedBox(height: 12),
-          Text('Найдите чек для возврата', style: Hifi.ui(size: 14, color: const Color(0xFF837B6D))),
+          Text(l.returnsEmptyTitle, style: Hifi.ui(size: 14, color: _muted)),
           const SizedBox(height: 4),
-          Text('Введите № чека или отсканируйте QR', style: Hifi.ui(size: 12, color: const Color(0xFFA59C8B))),
+          Text(l.returnsEmptyHint, style: Hifi.ui(size: 12, color: _muted)),
         ]),
       );
 
-  Widget _receiptHeader() {
-    final r = _receipt!;
-    final receiptNo = (r['ReceiptNumber'] ?? r['ID'] ?? '—').toString();
-    final paymentType = (r['PaymentType'] as String?) ?? '—';
-    final total = (r['Total'] as num?)?.toInt() ?? 0;
-    final timeStr = _fmtTime(r['CreatedAt'] as String?);
-    final cashier = (r['CashierName'] as String?) ?? widget.cashierName;
-    return HifiSectionHeader(
-      icon: '↩️',
-      title: 'Чек №$receiptNo${timeStr != null ? ' · $timeStr' : ''} · $cashier',
-      subtitle: 'Оплата: $paymentType',
-      trailing: Money.formatTenge(total),
-    );
+  static String _time(DateTime utc) {
+    final d = utc.toLocal();
+    String p(int n) => n.toString().padLeft(2, '0');
+    return '${p(d.day)}.${p(d.month)} ${p(d.hour)}:${p(d.minute)}';
   }
 
-  String? _fmtTime(String? iso) {
-    if (iso == null) return null;
-    try {
-      final d = DateTime.parse(iso).toLocal();
-      String p(int n) => n.toString().padLeft(2, '0');
-      return '${p(d.hour)}:${p(d.minute)}';
-    } on FormatException {
-      return null;
-    }
-  }
-
-  Widget _linesTable() {
-    final lines = (_receipt!['Lines'] as List<dynamic>?) ?? const <dynamic>[];
+  Widget _linesTable(AppLocalizations l, ReturnableReceipt r) {
     return Container(
       decoration: BoxDecoration(border: Border.all(color: Hifi.border), borderRadius: BorderRadius.circular(4)),
       child: ClipRRect(
@@ -180,17 +196,15 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             ),
             child: Row(children: [
               const SizedBox(width: 44),
-              Expanded(child: _th('НАИМЕНОВАНИЕ')),
-              SizedBox(width: 120, child: _th('ВОЗВРАТ КОЛ-ВА', align: TextAlign.center)),
-              SizedBox(width: 100, child: _th('ЦЕНА', align: TextAlign.right)),
-              SizedBox(width: 120, child: _th('СУММА', align: TextAlign.right)),
+              Expanded(child: _th(l.returnsColName)),
+              SizedBox(width: 120, child: _th(l.returnsColQty, align: TextAlign.center)),
+              SizedBox(width: 120, child: _th(l.returnsColSum, align: TextAlign.right)),
             ]),
           ),
           Expanded(
-            child: ListView.builder(
+            child: ListView(
               padding: EdgeInsets.zero,
-              itemCount: lines.length,
-              itemBuilder: (context, i) => _line(i, lines[i] as Map<String, dynamic>),
+              children: [for (final line in r.lines) _line(l, line)],
             ),
           ),
         ]),
@@ -198,14 +212,16 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     );
   }
 
-  Widget _line(int i, Map<String, dynamic> line) {
-    final on = _picked[i] ?? false;
-    final maxQty = (line['Quantity'] as num?)?.toInt() ?? 1;
-    final price = (line['UnitPrice'] as num?)?.toInt() ?? 0;
-    final name = (line['ProductName'] as String?) ?? '—';
-    final qty = _qty[i] ?? maxQty;
+  Widget _line(AppLocalizations l, ReturnableLine line) {
+    final units = _picked[line.item.id];
+    final on = units != null;
+    final left = line.remainingUnits;
+    final unit = line.isWeighted ? 'г' : l.returnsPieces;
+    final sub = line.returnedUnits > 0
+        ? l.returnsBoughtAndReturned('${line.soldUnits} $unit', '${line.returnedUnits} $unit')
+        : l.returnsBought('${line.soldUnits} $unit');
     return InkWell(
-      onTap: () => setState(() => _picked[i] = !on),
+      onTap: left > 0 ? () => _toggle(line) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
@@ -213,61 +229,58 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
           border: const Border(bottom: BorderSide(color: Hifi.divider)),
         ),
         child: Row(children: [
-          SizedBox(
-            width: 44,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                color: on ? Hifi.chrome : Colors.white,
-                border: Border.all(color: on ? Hifi.chrome : Hifi.border, width: 2),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: on ? const Icon(Icons.check, color: Colors.white, size: 14) : null,
-            ),
-          ),
+          SizedBox(width: 44, child: _checkbox(on, enabled: left > 0)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(name, style: Hifi.ui(size: 13)),
-              Text('куплено: $maxQty шт', style: Hifi.ui(size: 11, color: const Color(0xFF837B6D))),
+              Text(line.item.productName, style: Hifi.ui(size: 13, color: left > 0 ? null : _muted)),
+              Text(sub, style: Hifi.ui(size: 11, color: _muted)),
             ]),
           ),
           SizedBox(
             width: 120,
             child: Center(
-              child: HifiStepper(
-                value: qty,
-                buttonSize: 26,
-                onDec: qty > 1 ? () => setState(() => _qty[i] = qty - 1) : null,
-                onInc: qty < maxQty ? () => setState(() => _qty[i] = qty + 1) : null,
-              ),
+              child: line.isWeighted || !on
+                  ? Text(on ? '$units $unit' : '—', style: Hifi.mono(size: 13, color: _muted))
+                  : HifiStepper(
+                      value: units,
+                      buttonSize: 26,
+                      onDec: units > 1 ? () => setState(() => _picked[line.item.id] = units - 1) : null,
+                      onInc: units < left ? () => setState(() => _picked[line.item.id] = units + 1) : null,
+                    ),
             ),
           ),
           SizedBox(
-            width: 100,
-            child: Text(Money.formatTenge(price), textAlign: TextAlign.right, style: Hifi.mono(size: 13, color: const Color(0xFF837B6D))),
-          ),
-          SizedBox(
             width: 120,
-            child: Text(Money.formatTenge(price * qty), textAlign: TextAlign.right, style: Hifi.mono(size: 13, weight: FontWeight.w600)),
+            child: Text(
+              Money.formatTenge(on ? line.lineTiyinFor(units) : line.item.itemTotalTiyin),
+              textAlign: TextAlign.right,
+              style: Hifi.mono(size: 13, weight: FontWeight.w600, color: on ? null : _muted),
+            ),
           ),
         ]),
       ),
     );
   }
 
-  Widget _totalsRow() {
-    final count = _picked.values.where((v) => v).length;
+  Widget _checkbox(bool on, {required bool enabled}) => Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          color: on ? Hifi.chrome : Colors.white,
+          border: Border.all(color: on ? Hifi.chrome : (enabled ? Hifi.border : Hifi.divider), width: 2),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: on ? const Icon(Icons.check, color: Colors.white, size: 14) : null,
+      );
+
+  Widget _totalsRow(AppLocalizations l) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          Text('К возврату: ', style: Hifi.ui(size: 13, color: const Color(0xFF837B6D))),
-          Text('$count позиций', style: Hifi.mono(size: 13, color: const Color(0xFF837B6D))),
-        ]),
+        Text(l.returnsPositions(_picked.length), style: Hifi.ui(size: 13, color: _muted)),
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          Text('Итого возврат: ', style: Hifi.ui(size: 20, weight: FontWeight.w700, color: Hifi.danger)),
+          Text('${l.returnsTotal}: ', style: Hifi.ui(size: 20, weight: FontWeight.w700, color: Hifi.danger)),
           Text('−${Money.formatTenge(_refundTotal)}', style: Hifi.mono(size: 26, weight: FontWeight.w700, color: Hifi.danger)),
         ]),
       ]),
@@ -275,40 +288,36 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   }
 
   Widget _th(String label, {TextAlign align = TextAlign.left}) => Text(
-        label,
+        label.toUpperCase(),
         textAlign: align,
-        style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52)).copyWith(letterSpacing: 0.3),
+        style: Hifi.ui(size: 11, weight: FontWeight.w600, color: _muted).copyWith(letterSpacing: 0.3),
       );
 
-  Widget _rightPanel() {
-    final canRefund = _refundTotal > 0;
-    final tiles = <ActionTile>[
-      ActionTile(label: 'Выбрать всё', hotkey: 'F3', onTap: _receipt == null ? null : () {
-        final lines = (_receipt!['Lines'] as List<dynamic>?) ?? const <dynamic>[];
-        setState(() {
-          for (int i = 0; i < lines.length; i++) {
-            _picked[i] = true;
-          }
-        });
-      }),
-      ActionTile(label: 'Снять всё', onTap: _receipt == null ? null : () => setState(_picked.clear)),
-      ActionTile(label: 'Причина', hotkey: 'F4', onTap: _receipt == null ? null : () => _askReason()),
-      ActionTile(label: 'Фото', onTap: () => _todo('Фото товара')),
-      ActionTile(label: 'Искать чек', onTap: () => _searchCtrl.clear()),
-      ActionTile(label: 'QR сканер', onTap: () => _todo('QR сканер')),
-      ActionTile(label: 'Возврат без чека', onTap: () => _todo('Возврат без чека')),
-      ActionTile(label: 'Обмен', onTap: () => _todo('Обмен')),
-    ];
+  Widget _rightPanel(AppLocalizations l) {
+    final r = _receipt;
+    final canRefund = _refundTotal > 0 && widget.shiftId != null && !_busy;
     return ActionGridPanel(
-      tiles: tiles,
+      tiles: [
+        ActionTile(label: l.returnsSelectAll, hotkey: 'F3', onTap: r == null ? null : _pickAll),
+        ActionTile(label: l.returnsClearAll, onTap: _picked.isEmpty ? null : () => setState(_picked.clear)),
+        ActionTile(
+          label: l.returnsNewSearch,
+          onTap: () => setState(() {
+            _searchCtrl.clear();
+            _receipt = null;
+            _picked.clear();
+            _error = null;
+          }),
+        ),
+      ],
       voidTile: ActionTile(
-        label: 'Отмена',
+        label: l.cancel,
         variant: HifiTileVariant.red,
         hotkey: 'Esc',
         onTap: () => Navigator.of(context).maybePop(),
       ),
       payTile: ActionTile(
-        label: canRefund ? '↩ Возврат · ${Money.formatTenge(_refundTotal)}' : '↩ Возврат',
+        label: canRefund ? '↩ ${l.returnsAction} · ${Money.formatTenge(_refundTotal)}' : '↩ ${l.returnsAction}',
         hotkey: 'F2',
         variant: HifiTileVariant.pay,
         fontSize: 18,
@@ -317,59 +326,53 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     );
   }
 
-  Future<void> _askReason() async {
-    final ctrl = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text('Причина возврата', style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome)),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          maxLines: 3,
-          decoration: const InputDecoration(hintText: 'Брак / не подошло / ошибка кассира / ...'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
-          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
-        ],
-      ),
-    );
-  }
-
   Future<void> _confirm() async {
+    final l = AppLocalizations.of(context)!;
+    final service = _service;
+    final original = _receipt;
+    if (service == null || original == null || widget.shiftId == null) return;
+    final amount = Money.formatTenge(_refundTotal);
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text('Подтвердить возврат', style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome)),
-        content: Text(
-          'Возврат на сумму ${Money.formatTenge(_refundTotal)}. Будет напечатан фискальный чек возврата.',
-          style: Hifi.ui(size: 13),
-        ),
+        title: Text(l.returnsConfirmTitle, style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome)),
+        content: Text(l.returnsConfirmBody(amount), style: Hifi.ui(size: 13)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Hifi.danger),
-            child: const Text('Подтвердить возврат'),
+            child: Text(l.returnsConfirmTitle),
           ),
         ],
       ),
     );
     if (confirm != true || !mounted) return;
-    // TODO: wire to api.createReturn once the endpoint is available. For now
-    // leave a success message — the visual flow matches section 04.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Возврат ${Money.formatTenge(_refundTotal)} оформлен (в разработке)')),
-    );
-    Navigator.of(context).pop();
-  }
+    final approved = await approveIfNeeded(context, role: widget.role, reason: l.returnsApprovalReason(amount));
+    if (!approved || !mounted) return;
 
-  void _todo(String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label — в разработке'), duration: const Duration(seconds: 2)),
-    );
+    setState(() => _busy = true);
+    try {
+      await service.refund(
+        original: original,
+        unitsByItemId: Map.of(_picked),
+        shiftId: widget.shiftId!,
+        cashierId: widget.cashierId,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(l.returnsDone(amount)),
+        backgroundColor: PosColors.of(context).successFg,
+      ));
+      Navigator.of(context).pop();
+    } on ReturnRefused catch (e) {
+      if (mounted) setState(() => _error = _refusalText(l, e.reason));
+    } on Object catch (e) {
+      debugPrint('[ReturnsScreen] refund failed: $e');
+      if (mounted) setState(() => _error = l.returnsFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 }

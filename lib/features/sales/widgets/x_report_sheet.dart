@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/hifi.dart';
+import '../../../core/utils/friendly_error.dart';
 import '../../../core/utils/money.dart';
 import '../../../services/sales/shift_service.dart';
 
@@ -43,7 +45,7 @@ class XReportSheet extends StatelessWidget {
         if (snap.hasError) {
           return Padding(
             padding: const EdgeInsets.all(24),
-            child: Center(child: Text('Ошибка: ${snap.error}', style: Hifi.ui(size: 13, color: Hifi.danger))),
+            child: Center(child: Text(friendlyError(AppLocalizations.of(context)!, snap.error!), style: Hifi.ui(size: 13, color: Hifi.danger))),
           );
         }
         final (receipts, shift) = snap.data!;
@@ -103,7 +105,7 @@ class _Body extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         Text('Кассир: $cashierName · смена не закрывается',
-            style: Hifi.ui(size: 12, color: const Color(0xFF837B6D))),
+            style: Hifi.ui(size: 12, color: const Color(0xFF6B6457))),
         const SizedBox(height: 16),
         GridView.count(
           crossAxisCount: 3,
@@ -177,7 +179,7 @@ class _Body extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(label, style: Hifi.ui(size: 10, color: const Color(0xFF837B6D)).copyWith(letterSpacing: 0.5)),
+        Text(label, style: Hifi.ui(size: 10, color: const Color(0xFF6B6457)).copyWith(letterSpacing: 0.5)),
         const SizedBox(height: 2),
         Text(value, style: Hifi.mono(size: 14, weight: FontWeight.w700, color: color), maxLines: 1, overflow: TextOverflow.ellipsis),
       ]),
@@ -186,7 +188,7 @@ class _Body extends StatelessWidget {
 
   Widget _list(List<Map<String, dynamic>> receipts) {
     if (receipts.isEmpty) {
-      return Center(child: Text('Операций за смену ещё нет', style: Hifi.ui(size: 13, color: const Color(0xFFA59C8B))));
+      return Center(child: Text('Операций за смену ещё нет', style: Hifi.ui(size: 13, color: const Color(0xFF736B5E))));
     }
     return Container(
       decoration: BoxDecoration(border: Border.all(color: Hifi.border), borderRadius: BorderRadius.circular(4)),
@@ -205,7 +207,7 @@ class _Body extends StatelessWidget {
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hifi.divider))),
               child: Row(children: [
                 Expanded(child: Text('№$no · ${isRefund ? "Возврат" : "Продажа"}', style: Hifi.ui(size: 12))),
-                SizedBox(width: 100, child: Text(tender, style: Hifi.ui(size: 12, color: const Color(0xFF837B6D)))),
+                SizedBox(width: 100, child: Text(tender, style: Hifi.ui(size: 12, color: const Color(0xFF6B6457)))),
                 SizedBox(
                   width: 120,
                   child: Text(

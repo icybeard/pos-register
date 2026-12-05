@@ -397,13 +397,14 @@ void main() {
   group('scanBarcode', () {
     test('found barcode is added straight to the cart', () async {
       api.onGetProductByBarcode = (bc) async => {
-            'ID': 'prod-cola',
-            'Name': 'Coca-Cola',
-            'NTIN': 'NTIN-COLA',
-            'SaleUnit': 'pcs',
-            'SalePrice': 25000,
-            'IsWeighted': false,
-            'VATRate': 12,
+            'id': 'prod-cola',
+            'name': 'Coca-Cola',
+            'ntin': 'NTIN-COLA',
+            'barcode_gtin': '4870000000001',
+            'sale_unit': 'pcs',
+            'sale_price_tiyin': 25000,
+            'is_weighted': false,
+            'vat_rate': 12,
           };
       await controller().scanBarcode('4870001234567');
       final s = read();
@@ -413,6 +414,18 @@ void main() {
 
     test('404 falls back to NKT and shows results when present', () async {
       api.onGetProductByBarcode = (bc) async => throw ApiException(404, 'nf');
+      api.onNktSearchByGTIN = (gtin) async => {
+            'products': [
+              {'gtin': gtin, 'name': 'Imported'}
+            ]
+          };
+      await controller().scanBarcode('4870001234567');
+      expect(read().nktResults, hasLength(1));
+      expect(read().items, isEmpty);
+    });
+
+    test('no exact barcode match on the server falls back to NKT like a 404', () async {
+      api.onGetProductByBarcode = (bc) async => const <String, dynamic>{};
       api.onNktSearchByGTIN = (gtin) async => {
             'products': [
               {'gtin': gtin, 'name': 'Imported'}
@@ -556,13 +569,14 @@ void main() {
 
       // 3. Once catalogued, scanning the same barcode adds it to the cart.
       api.onGetProductByBarcode = (bc) async => {
-            'ID': 'prod-new',
-            'Name': 'New import',
-            'NTIN': 'NTIN-NEW',
-            'SaleUnit': 'pcs',
-            'SalePrice': 30000,
-            'IsWeighted': false,
-            'VATRate': 12,
+            'id': 'prod-new',
+            'name': 'New import',
+            'ntin': 'NTIN-NEW',
+            'barcode_gtin': '4870000000001',
+            'sale_unit': 'pcs',
+            'sale_price_tiyin': 30000,
+            'is_weighted': false,
+            'vat_rate': 12,
           };
       await c.scanBarcode('4870001234567');
       expect(read().items.single.productId, 'prod-new');

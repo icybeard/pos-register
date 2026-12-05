@@ -53,7 +53,7 @@ class SyncStatusChip extends ConsumerWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                _labelFor(s),
+                _labelFor(AppLocalizations.of(context)!, s),
                 style: Hifi.ui(
                   size: 11,
                   weight: FontWeight.w600,
@@ -79,14 +79,14 @@ class SyncStatusChip extends ConsumerWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.cloud_off_rounded, size: 11, color: Color(0xFF837B6D)),
+        const Icon(Icons.cloud_off_rounded, size: 11, color: Color(0xFF6B6457)),
         const SizedBox(width: 4),
         Text(
           l.syncStandalone.toUpperCase(),
           style: Hifi.ui(
             size: 11,
             weight: FontWeight.w600,
-            color: const Color(0xFF837B6D),
+            color: const Color(0xFF6B6457),
           ).copyWith(letterSpacing: 0.3),
         ),
       ]),
@@ -98,22 +98,16 @@ class SyncStatusChip extends ConsumerWidget {
   /// Short status label, ~15 chars max so the chip stays compact. Expands
   /// with outbox count when pending so the cashier sees the backlog at a
   /// glance without opening the sheet.
-  String _labelFor(SyncStatusSnapshot? s) {
+  String _labelFor(AppLocalizations l, SyncStatusSnapshot? s) {
     if (s == null) return '…';
     final pending = s.outboxPending + s.outboxFailed;
-    switch (s.tier) {
-      case SyncStatusTier.green:
-        return 'ONLINE';
-      case SyncStatusTier.amber:
-        if (pending > 0) return 'ОЧЕРЕДЬ · $pending';
-        return 'СТАРЫЕ ДАННЫЕ';
-      case SyncStatusTier.red:
-        if (!s.online) return 'OFFLINE · $pending';
-        if (pending > 0) return 'ЗАСТРЯЛО · $pending';
-        return 'OFFLINE';
-      case SyncStatusTier.grey:
-        return 'НЕ СИНХР.';
-    }
+    return switch (s.tier) {
+      SyncStatusTier.green => l.syncOnline,
+      SyncStatusTier.amber => pending > 0 ? l.syncQueued(pending) : l.syncStale,
+      SyncStatusTier.red when !s.online => pending > 0 ? l.syncOfflineQueued(pending) : l.syncOffline,
+      SyncStatusTier.red => pending > 0 ? l.syncStuck(pending) : l.syncOffline,
+      SyncStatusTier.grey => l.syncNever,
+    };
   }
 
   Color _backgroundFor(SyncStatusTier? t) {
@@ -137,12 +131,12 @@ class SyncStatusChip extends ConsumerWidget {
       case SyncStatusTier.green:
         return Hifi.chromeOnline;
       case SyncStatusTier.amber:
-        return const Color(0xFFB6781A);
+        return const Color(0xFF8A5A12);
       case SyncStatusTier.red:
         return Hifi.chromeOffline;
       case SyncStatusTier.grey:
       case null:
-        return const Color(0xFF837B6D);
+        return const Color(0xFF6B6457);
     }
   }
 }

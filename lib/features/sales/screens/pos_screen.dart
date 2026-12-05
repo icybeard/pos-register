@@ -9,6 +9,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/hifi.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/widgets/tile_hotkeys.dart';
 import '../../../services/api_client.dart';
 import '../../../services/sales/shift_service.dart';
 import '../widgets/cash_move_dialog.dart';
@@ -16,6 +17,7 @@ import '../widgets/text_prompt_dialog.dart';
 import '../../../services/sales/sales_service.dart';
 import '../controllers/sales_controller.dart';
 import '../models/cart_item.dart';
+import '../role_gate.dart';
 import '../sales_guards.dart';
 import '../widgets/manager_override_dialog.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -180,7 +182,7 @@ class _CartPaneState extends ConsumerState<_CartPane> {
           hint: l.posSearchHint,
           onSubmitted: _onSubmitted,
           onChanged: _onChanged,
-          trailing: Text('⏎ Enter', style: Hifi.mono(size: 10, color: const Color(0xFFA59C8B))),
+          trailing: Text('⏎ Enter', style: Hifi.mono(size: 10, color: const Color(0xFF736B5E))),
         ),
         const SizedBox(height: 8),
         LastAddedStrip(
@@ -289,9 +291,9 @@ class _CartTable extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             const Icon(Icons.shopping_cart_outlined, size: 36, color: Hifi.border),
             const SizedBox(height: 8),
-            Text(l.posCartEmpty, style: Hifi.ui(size: 13, color: const Color(0xFFA59C8B))),
+            Text(l.posCartEmpty, style: Hifi.ui(size: 13, color: const Color(0xFF736B5E))),
             const SizedBox(height: 2),
-            Text(l.posCartEmptyHint, style: Hifi.ui(size: 11, color: const Color(0xFFA59C8B))),
+            Text(l.posCartEmptyHint, style: Hifi.ui(size: 11, color: const Color(0xFF736B5E))),
           ]),
         ),
       );
@@ -304,7 +306,7 @@ class _CartTable extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: Column(children: [
-          _header(),
+          _header(AppLocalizations.of(context)!),
           Expanded(
             child: ListView.builder(
               padding: EdgeInsets.zero,
@@ -317,7 +319,7 @@ class _CartTable extends StatelessWidget {
     );
   }
 
-  Widget _header() => Container(
+  Widget _header(AppLocalizations l) => Container(
         height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: const BoxDecoration(
@@ -325,10 +327,10 @@ class _CartTable extends StatelessWidget {
           border: Border(bottom: BorderSide(color: Hifi.border)),
         ),
         child: Row(children: [
-          Expanded(child: _h('Наименование', TextAlign.left)),
-          SizedBox(width: 120, child: _h('Кол-во', TextAlign.center)),
-          SizedBox(width: 90, child: _h('Цена', TextAlign.right)),
-          SizedBox(width: 100, child: _h('Итого', TextAlign.right)),
+          Expanded(child: _h(l.cartColName, TextAlign.left)),
+          SizedBox(width: 120, child: _h(l.cartColQty, TextAlign.center)),
+          SizedBox(width: 90, child: _h(l.cartColPrice, TextAlign.right)),
+          SizedBox(width: 100, child: _h(l.cartColTotal, TextAlign.right)),
           const SizedBox(width: 32),
         ]),
       );
@@ -354,7 +356,7 @@ class _CartRow extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text('Количество', style: Hifi.ui(size: 16, weight: FontWeight.w700)),
+        title: Text(AppLocalizations.of(context)!.cartQtyTitle, style: Hifi.ui(size: 16, weight: FontWeight.w700)),
         content: SizedBox(
           width: 260,
           child: TextField(
@@ -366,7 +368,7 @@ class _CartRow extends ConsumerWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context)!.cancel)),
           ElevatedButton(
             onPressed: () {
               final q = double.tryParse(controller.text) ?? 0;
@@ -393,7 +395,7 @@ class _CartRow extends ConsumerWidget {
             const SizedBox(height: 2),
             Text(
               '${Money.format(item.basePrice)}${item.isWeighted ? "/кг" : "/шт"}',
-              style: Hifi.mono(size: 10, color: const Color(0xFFA59C8B)),
+              style: Hifi.mono(size: 10, color: const Color(0xFF736B5E)),
             ),
           ]),
         ),
@@ -421,7 +423,7 @@ class _CartRow extends ConsumerWidget {
           child: Text(
             Money.format(item.basePrice),
             textAlign: TextAlign.right,
-            style: Hifi.mono(size: 13, color: const Color(0xFF837B6D)),
+            style: Hifi.mono(size: 13, color: const Color(0xFF6B6457)),
           ),
         ),
         SizedBox(
@@ -437,7 +439,7 @@ class _CartRow extends ConsumerWidget {
           child: IconButton(
             padding: EdgeInsets.zero,
             onPressed: () => sales.removeFromCart(index),
-            icon: const Icon(Icons.close, size: 18, color: Color(0xFFA59C8B)),
+            icon: const Icon(Icons.close, size: 18, color: Color(0xFF736B5E)),
           ),
         ),
       ]),
@@ -457,7 +459,7 @@ class _PosTotals extends StatelessWidget {
     return HifiTotals(
       subtotal: Money.format(net),
       vat: Money.format(vat),
-      totalLabel: 'ИТОГО',
+      totalLabel: AppLocalizations.of(context)!.cartTotal,
       total: Money.format(state.total),
     );
   }
@@ -481,26 +483,27 @@ class _CartActionPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
     final state = ref.watch(salesControllerProvider);
     final sales = ref.read(salesControllerProvider.notifier);
     final disabled = state.items.isEmpty;
     return ActionGridPanel(
       tiles: _buildTiles(context, ref, state),
       voidTile: ActionTile(
-        label: 'Отмена',
+        label: l.cancel,
         variant: HifiTileVariant.red,
         onTap: disabled ? null : sales.clearCart,
       ),
       discountTile: ActionTile(
-        label: 'Скидка',
+        label: l.posDiscount,
         hotkey: 'F7',
         variant: HifiTileVariant.yellow,
         onTap: disabled ? null : () => _openDiscountDialog(context, ref, state),
       ),
       payTile: ActionTile(
         label: disabled
-            ? 'ОПЛАТА'
-            : 'ОПЛАТА · ${Money.formatTenge(state.total)}',
+            ? l.posPay
+            : '${l.posPay} · ${Money.formatTenge(state.total)}',
         hotkey: 'F2',
         variant: HifiTileVariant.pay,
         onTap: disabled
@@ -515,40 +518,39 @@ class _CartActionPanel extends ConsumerWidget {
     final sales = ref.read(salesControllerProvider.notifier);
     return [
       ActionTile(
-        label: '＋ Новый',
+        label: l.posNew,
         hotkey: 'F4',
         variant: HifiTileVariant.green,
         onTap: sales.clearCart,
       ),
       ActionTile(
-        label: 'Отложить',
+        label: l.posPark,
         hotkey: 'F5',
         onTap: state.items.isEmpty ? null : sales.parkCart,
       ),
       ActionTile(
-        label: 'Открытые',
+        label: l.posParked,
         hotkey: 'F6',
         onTap: state.parkedCarts.isEmpty ? null : () => _showParked(context, ref, state),
       ),
       ActionTile(
-        label: 'Поиск',
+        label: l.posSearch,
         hotkey: 'F3',
         onTap: () => _openSearch(context, ref),
       ),
       ActionTile(
-        label: 'Возврат',
+        label: l.posReturn,
         hotkey: 'F9',
         onTap: () => _openReturns(context),
       ),
       ActionTile(
-        label: 'Долги',
+        label: l.posDebts,
         hotkey: 'F8',
         onTap: () => _openDebts(context),
       ),
-      // Not built yet: shown disabled rather than as a live button that
-      // only answers "в разработке".
-      ActionTile(label: l.posActionHistory),
-      ActionTile(label: l.posActionPrintReceipt, hotkey: 'F11'),
+      // История, Печать чека, Откр. ящик and Коды ТРУ are not built: they
+      // are left off rather than shown greyed, which read as "not available
+      // right now" next to tiles that wait for a shift.
       ActionTile(
         label: l.posActionReportX,
         onTap: shiftId == null
@@ -562,9 +564,7 @@ class _CartActionPanel extends ConsumerWidget {
       ActionTile(label: l.posActionReportZ, onTap: shiftId == null ? null : () => _openShiftClose(context)),
       ActionTile(label: l.posActionDeposit, onTap: shiftId == null ? null : () => _cashMove(context, deposit: true)),
       ActionTile(label: l.posActionWithdraw, onTap: shiftId == null ? null : () => _cashMove(context, deposit: false)),
-      ActionTile(label: l.posActionOpenDrawer),
       ActionTile(label: l.navSettingsShort, onTap: () => _openSettings(context, ref)),
-      ActionTile(label: l.posActionGoodsCodes),
       // Lock: end the cashier session and return to the PIN screen. The old
       // popUntil(isFirst) did nothing because the sale screen is the first
       // route. Shift, store and device stay bound.
@@ -645,7 +645,7 @@ class _CartActionPanel extends ConsumerWidget {
         final manager = await ManagerOverrideDialog.show(
           navigator.context,
           service: guards.overrideService!,
-          subtitle: _subtitleFor(shortages),
+          subtitle: _subtitleFor(AppLocalizations.of(navigator.context)!, shortages),
         );
         if (manager == null) return;
         overrideUserId = manager.id;
@@ -660,6 +660,8 @@ class _CartActionPanel extends ConsumerWidget {
           cardAmount: result['card'] as int? ?? 0,
           qrAmount: result['qr'] as int? ?? 0,
           changeAmount: result['change'] as int? ?? 0,
+          debtAmount: result['debt'] as int? ?? 0,
+          clientId: result['client_id'] as String?,
           overrideUserId: overrideUserId,
         );
   }
@@ -682,19 +684,26 @@ class _CartActionPanel extends ConsumerWidget {
         .toList();
   }
 
-  static String _subtitleFor(List<dynamic> shortages) {
+  static String _subtitleFor(AppLocalizations l, List<dynamic> shortages) {
     final parts = shortages.map((s) {
-      final unit = s.isWeighted as bool ? 'г' : 'шт';
-      return '${s.productName} — ${s.requested}$unit при остатке ${s.onHand}$unit';
+      final unit = s.isWeighted as bool ? 'г' : l.returnsPieces;
+      return l.posShortageLine(s.productName as String, '${s.requested}$unit', '${s.onHand}$unit');
     }).join('; ');
-    return 'Продажа ниже остатка: $parts';
+    return l.posShortageReason(parts);
   }
 
   Future<void> _openDiscountDialog(BuildContext context, WidgetRef ref, SalesState state) async {
+    // Discounts are a senior's call; a cashier needs a senior's PIN first.
+    final approved = await approveIfNeeded(
+      context,
+      role: role,
+      reason: AppLocalizations.of(context)!.posDiscountApprovalReason,
+    );
+    if (!approved || !context.mounted) return;
     final text = await TextPromptDialog.show(
       context,
-      title: 'Скидка на чек',
-      submitLabel: 'Применить',
+      title: AppLocalizations.of(context)!.posDiscountTitle,
+      submitLabel: AppLocalizations.of(context)!.posApply,
       fieldBuilder: (_, controller, submit) => TextField(
         controller: controller,
         autofocus: true,
@@ -716,7 +725,7 @@ class _CartActionPanel extends ConsumerWidget {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Отложенные чеки', style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome)),
+          Text(AppLocalizations.of(context)!.posParkedTitle, style: Hifi.ui(size: 16, weight: FontWeight.w700, color: Hifi.chrome)),
           const SizedBox(height: 12),
           ...state.parkedCarts.asMap().entries.map((e) {
             final idx = e.key;
@@ -724,7 +733,7 @@ class _CartActionPanel extends ConsumerWidget {
             final time = '${cart.parkedAt.hour.toString().padLeft(2, '0')}:${cart.parkedAt.minute.toString().padLeft(2, '0')}';
             return ListTile(
               leading: const Icon(Icons.shopping_cart, color: Hifi.chrome),
-              title: Text('${cart.itemCount} позиций — ${Money.format(cart.total)}'),
+              title: Text(AppLocalizations.of(context)!.posParkedLine(cart.itemCount, Money.format(cart.total))),
               subtitle: Text(time),
               trailing: IconButton(
                 icon: const Icon(Icons.play_arrow),
@@ -743,11 +752,11 @@ class _CartActionPanel extends ConsumerWidget {
   Future<void> _openSearch(BuildContext context, WidgetRef ref) async {
     final query = await TextPromptDialog.show(
       context,
-      title: 'Поиск товара',
+      title: AppLocalizations.of(context)!.posSearchTitle,
       width: 320,
       fieldBuilder: (_, controller, submit) => HifiSearchField(
         controller: controller,
-        hint: 'Название / SKU / штрих-код',
+        hint: AppLocalizations.of(context)!.posSearchHint,
         autofocus: true,
         onSubmitted: (_) => submit(),
       ),
@@ -757,16 +766,20 @@ class _CartActionPanel extends ConsumerWidget {
   }
 
   void _openReturns(BuildContext context) {
-    final api = context.read<ApiClient>();
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ReturnsScreen(api: api, cashierName: _cashierLabel),
+      builder: (_) => ReturnsScreen(
+        shiftId: shiftId,
+        cashierId: cashierId ?? '',
+        cashierName: _cashierLabel,
+        role: role,
+      ),
     ));
   }
 
   void _openDebts(BuildContext context) {
     final api = context.read<ApiClient>();
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => DebtsScreen(api: api, cashierId: cashierId ?? ''),
+      builder: (_) => DebtsScreen(api: api, cashierId: cashierId ?? '', shiftId: shiftId),
     ));
   }
 
@@ -789,21 +802,25 @@ class _CartActionPanel extends ConsumerWidget {
       await shifts.cashMove(shiftId!, amountTiyin: tiyin, deposit: deposit);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${deposit ? "Внесено" : "Изъято"}: ${Money.formatTenge(tiyin)}'),
+        content: Text(deposit
+            ? AppLocalizations.of(context)!.posDeposited(Money.formatTenge(tiyin))
+            : AppLocalizations.of(context)!.posWithdrawn(Money.formatTenge(tiyin))),
         backgroundColor: PosColors.of(context).successFg,
       ));
     } on StateError catch (e) {
       if (!context.mounted) return;
+      debugPrint('[PosScreen] cash move refused: ${e.message}');
       final text = e.message.contains('exceeds')
-          ? 'Сумма больше, чем наличных в кассе'
-          : 'Ошибка: ${e.message}';
+          ? AppLocalizations.of(context)!.posCashMoveTooMuch
+          : AppLocalizations.of(context)!.posCashMoveFailed;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(text), backgroundColor: PosColors.of(context).errorFg),
       );
     } on Object catch (e) {
+      debugPrint('[PosScreen] cash move failed: $e');
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ошибка: $e'), backgroundColor: PosColors.of(context).errorFg),
+        SnackBar(content: Text(AppLocalizations.of(context)!.posCashMoveFailed), backgroundColor: PosColors.of(context).errorFg),
       );
     }
   }
@@ -827,60 +844,53 @@ class _TabletActionStrip extends ConsumerWidget {
     final panel = _CartActionPanel(shiftId: shiftId, cashierId: cashierId, cashierName: cashierName, role: role);
     // All tiles, as on the wide layout: dropping the tail used to hide the
     // X / Z reports, cash in / out and settings on a 1024×768 register.
+    final l = AppLocalizations.of(context)!;
     final tiles = panel._buildTiles(context, ref, state);
-    return Container(
-      color: Hifi.chrome,
-      padding: const EdgeInsets.all(10),
-      child: Column(children: [
-        GridView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 6,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            mainAxisExtent: 52,
-          ),
-          children: tiles,
-        ),
-        const SizedBox(height: 8),
-        Row(children: [
-          SizedBox(
-            width: 120,
-            height: 72,
-            child: ActionTile(
-              label: 'Отмена',
-              variant: HifiTileVariant.red,
-              onTap: disabled ? null : sales.clearCart,
+    final voidTile = ActionTile(
+      label: l.cancel,
+      variant: HifiTileVariant.red,
+      onTap: disabled ? null : sales.clearCart,
+    );
+    final discountTile = ActionTile(
+      label: l.posDiscount,
+      hotkey: 'F7',
+      variant: HifiTileVariant.yellow,
+      onTap: disabled ? null : () => panel._openDiscountDialog(context, ref, state),
+    );
+    final payTile = ActionTile(
+      label: disabled ? l.posPay : '${l.posPay} · ${Money.formatTenge(state.total)}',
+      hotkey: 'F2',
+      variant: HifiTileVariant.pay,
+      onTap: disabled ? null : () => panel._openPayment(context, ref, state),
+      fontSize: 22,
+    );
+    return TileHotkeys(
+      bindings: ActionTile.bindingsOf([...tiles, voidTile, discountTile, payTile]),
+      child: Container(
+        color: Hifi.chrome,
+        padding: const EdgeInsets.all(10),
+        child: Column(children: [
+          GridView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 6,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              mainAxisExtent: 52,
             ),
+            children: tiles,
           ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 120,
-            height: 72,
-            child: ActionTile(
-              label: 'Скидка',
-              hotkey: 'F7',
-              variant: HifiTileVariant.yellow,
-              onTap: disabled ? null : () => panel._openDiscountDialog(context, ref, state),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: SizedBox(
-              height: 72,
-              child: ActionTile(
-                label: disabled
-                    ? 'ОПЛАТА'
-                    : 'ОПЛАТА · ${Money.formatTenge(state.total)}',
-                variant: HifiTileVariant.pay,
-                onTap: disabled ? null : () => panel._openPayment(context, ref, state),
-                fontSize: 22,
-              ),
-            ),
-          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            SizedBox(width: 120, height: 72, child: voidTile),
+            const SizedBox(width: 8),
+            SizedBox(width: 120, height: 72, child: discountTile),
+            const SizedBox(width: 8),
+            Expanded(child: SizedBox(height: 72, child: payTile)),
+          ]),
         ]),
-      ]),
+      ),
     );
   }
 }

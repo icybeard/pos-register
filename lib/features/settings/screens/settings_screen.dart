@@ -165,8 +165,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           : null,
                     ),
                     // Unlink (spec 03 R5): frees the tariff slot, keeps every
-                    // byte of local data. Only offered while linked.
-                    if (!standalone)
+                    // byte of local data. Only offered while linked, and only
+                    // to owner/admin: Настройки is a sale-screen tile every
+                    // cashier can open, and unlinking stops the till selling.
+                    if (!standalone && _isOwner)
                       _SettingsTile(
                         icon: Icons.link_off_rounded,
                         iconColor: pos.warningFg,
@@ -204,30 +206,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SectionLabel(l.settingsActions),
                 const SizedBox(height: 10),
                 _SettingsCard(children: [
-                  _SettingsTile(
-                    icon: Icons.dataset_outlined,
-                    iconColor: pos.accentFg,
-                    iconBg: pos.accentBg,
-                    title: l.settingsSeedDemo,
-                    subtitle: l.settingsSeedDemoSub,
-                    onTap: () async {
-                      try {
-                        await api.seedDemo();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: const Text('Демо-данные загружены!'), backgroundColor: pos.successFg),
-                          );
-                        }
-                      } on Exception catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Ошибка: $e'), backgroundColor: pos.errorFg),
-                          );
-                        }
-                      }
-                    },
-                  ),
-                  Divider(height: 1, indent: 64, color: cs.outlineVariant.withValues(alpha: 0.15)),
                   _SettingsTile(
                     icon: Icons.search_rounded,
                     iconColor: pos.successFg,
