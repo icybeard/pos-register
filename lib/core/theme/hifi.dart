@@ -14,25 +14,25 @@ class Hifi {
   Hifi._();
 
   // Chrome + surfaces
-  static const Color chrome = Color(0xFF322E28);
+  static const Color chrome = Color(0xFF26303A);
   static const Color chromeOnline = Color(0xFF8FD2A8);
   static const Color chromeOffline = Color(0xFFFBE9E7);
-  static const Color canvas = Color(0xFFF3EDE0);
+  static const Color canvas = Color(0xFFEEF1F4);
   static const Color paneBg = Colors.white;
-  static const Color infoStrip = Color(0xFFF3EDE0);
-  static const Color tableHead = Color(0xFFFAF7F0);
+  static const Color infoStrip = Color(0xFFEEF1F4);
+  static const Color tableHead = Color(0xFFF7F9FA);
 
   // Borders + dividers
-  static const Color border = Color(0xFFC8BFAC);
-  static const Color divider = Color(0xFFE5DCCB);
+  static const Color border = Color(0xFFBFC8D1);
+  static const Color divider = Color(0xFFDDE3E8);
 
   // Action tile palette
-  static const Color tileDefault = Color(0xFFFAF7F0);
+  static const Color tileDefault = Color(0xFFF7F9FA);
   static const Color tileGreen = Color(0xFFC4EAD0);
   static const Color tileYellow = Color(0xFFFDE8B0);
   static const Color tileRed = Color(0xFFFBE9E7);
   static const Color tileRedFg = Color(0xFF721B18);
-  static const Color tilePay = Color(0xFF226E47);
+  static const Color tilePay = Color(0xFF1F6B4A);
 
   // Status colors
   static const Color success = Color(0xFF2C8A5A);
@@ -294,7 +294,7 @@ class ActionTile extends StatelessWidget {
     final fg = switch (variant) {
       HifiTileVariant.red => Hifi.tileRedFg,
       HifiTileVariant.pay => Colors.white,
-      _ => const Color(0xFF1D1A16),
+      _ => const Color(0xFF141A20),
     };
     final disabled = onTap == null;
     final effective = disabled ? bg.withValues(alpha: 0.55) : bg;
@@ -471,7 +471,7 @@ class LastAddedStrip extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(title, style: Hifi.ui(size: 13, weight: FontWeight.w600, color: Hifi.chrome), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
-            Text(subtitle, style: Hifi.mono(size: 10, color: const Color(0xFF6B6457)), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(subtitle, style: Hifi.mono(size: 10, color: const Color(0xFF56626E)), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
         if (!empty)
@@ -717,11 +717,11 @@ class HifiSectionHeader extends StatelessWidget {
           Text(title, style: Hifi.ui(size: 14, weight: FontWeight.w600, color: Hifi.chrome)),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(subtitle!, style: Hifi.ui(size: 11, color: const Color(0xFF6B6457))),
+            Text(subtitle!, style: Hifi.ui(size: 11, color: const Color(0xFF56626E))),
           ],
         ])),
         if (trailing != null)
-          Text(trailing!, style: Hifi.ui(size: 11, color: const Color(0xFF6B6457))),
+          Text(trailing!, style: Hifi.ui(size: 11, color: const Color(0xFF56626E))),
       ]),
     );
   }
@@ -770,7 +770,7 @@ class HifiTable extends StatelessWidget {
                   align: c.align,
                   child: Text(
                     c.label.toUpperCase(),
-                    style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52))
+                    style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF4E5A66))
                         .copyWith(letterSpacing: 0.3),
                   ),
                 ),
@@ -872,8 +872,8 @@ class HifiTotals extends StatelessWidget {
   Widget _row(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 1),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text('$label: ', style: Hifi.ui(size: 13, color: const Color(0xFF6B6457))),
-          Text(value, style: Hifi.mono(size: 13, color: const Color(0xFF6B6457))),
+          Text('$label: ', style: Hifi.ui(size: 13, color: const Color(0xFF56626E))),
+          Text(value, style: Hifi.mono(size: 13, color: const Color(0xFF56626E))),
         ]),
       );
 }
@@ -913,7 +913,7 @@ class HifiSearchField extends StatelessWidget {
         border: Border.all(color: Hifi.border),
       ),
       child: Row(children: [
-        leading ?? const Icon(Icons.search, size: 18, color: Color(0xFF6B6457)),
+        leading ?? const Icon(Icons.search, size: 18, color: Color(0xFF56626E)),
         const SizedBox(width: 8),
         Expanded(
           child: TextField(
@@ -928,7 +928,7 @@ class HifiSearchField extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               border: InputBorder.none,
               hintText: hint,
-              hintStyle: Hifi.ui(size: 13, color: const Color(0xFF736B5E)),
+              hintStyle: Hifi.ui(size: 13, color: const Color(0xFF5E6A76)),
             ),
           ),
         ),

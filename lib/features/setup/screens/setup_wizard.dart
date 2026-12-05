@@ -147,7 +147,7 @@ class _SetupWizardState extends State<SetupWizard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7F0),
+      backgroundColor: const Color(0xFFF7F9FA),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -194,7 +194,7 @@ class _SetupWizardState extends State<SetupWizard> {
                         height: 8,
                         margin: const EdgeInsets.symmetric(horizontal: 3),
                         decoration: BoxDecoration(
-                          color: i <= _step ? AppTheme.primary : const Color(0xFFC8BFAC),
+                          color: i <= _step ? AppTheme.primary : const Color(0xFFBFC8D1),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       )),
@@ -203,7 +203,7 @@ class _SetupWizardState extends State<SetupWizard> {
                     // Step label
                     Text(
                       _stepLabel(),
-                      style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFFA59C8B)),
+                      style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5E6A76)),
                     ),
                     const SizedBox(height: 24),
 
@@ -286,7 +286,7 @@ class _SetupWizardState extends State<SetupWizard> {
       const SizedBox(height: 6),
       Text(
         _t('Этот аккаунт будет иметь полный доступ', 'Бұл аккаунтта толық рұқсат болады'),
-        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF837B6D)),
+        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF5E6A76)),
       ),
       const SizedBox(height: 20),
       TextField(
@@ -349,7 +349,7 @@ class _SetupWizardState extends State<SetupWizard> {
           'Эти данные будут печататься на чеках',
           'Бұл деректер чектерде басылады',
         ),
-        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF837B6D)),
+        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF5E6A76)),
       ),
       const SizedBox(height: 20),
       TextField(
@@ -421,7 +421,7 @@ class _SetupWizardState extends State<SetupWizard> {
           'Настройте подключённое оборудование',
           'Қосылған жабдықты баптаңыз',
         ),
-        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF837B6D)),
+        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF5E6A76)),
       ),
       const SizedBox(height: 20),
 
@@ -512,7 +512,7 @@ class _SetupWizardState extends State<SetupWizard> {
       const SizedBox(height: 6),
       Text(
         _t('Выберите, как наполнить каталог товаров', 'Тауар каталогін қалай толтыруды таңдаңыз'),
-        style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: Color(0xFF837B6D)),
+        style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: Color(0xFF5E6A76)),
       ),
       const SizedBox(height: 24),
 
@@ -655,7 +655,7 @@ class _SetupWizardState extends State<SetupWizard> {
           const SizedBox(height: 8),
           Text(
             skipHint,
-            style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFFA59C8B)),
+            style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5E6A76)),
             textAlign: TextAlign.center,
           ),
         ],
@@ -689,17 +689,17 @@ class _LanguageOption extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFAF7F0) : Colors.white,
+          color: selected ? const Color(0xFFF7F9FA) : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppTheme.primary : const Color(0xFFE5DCCB),
+            color: selected ? AppTheme.primary : const Color(0xFFDDE3E8),
             width: selected ? 2 : 1,
           ),
         ),
         child: Row(children: [
           Icon(
             selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-            color: selected ? AppTheme.primary : const Color(0xFFA59C8B),
+            color: selected ? AppTheme.primary : const Color(0xFF5E6A76),
             size: 22,
           ),
           const SizedBox(width: 14),
@@ -710,10 +710,10 @@ class _LanguageOption extends StatelessWidget {
                 style: TextStyle(fontFamily: 'Inter', 
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: selected ? AppTheme.primary : const Color(0xFF4A453C),
+                  color: selected ? AppTheme.primary : const Color(0xFF3A4653),
                 ),
               ),
-              Text(subtitle, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF837B6D))),
+              Text(subtitle, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5E6A76))),
             ]),
           ),
         ]),
@@ -732,7 +732,7 @@ class _SectionLabel extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Text(
         label,
-        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF4A453C)),
+        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3A4653)),
       ),
     );
   }
@@ -760,23 +760,23 @@ class _HardwareChip extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFFAF7F0) : const Color(0xFFFAF7F0),
+            color: selected ? const Color(0xFFF7F9FA) : const Color(0xFFF7F9FA),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? AppTheme.primary : const Color(0xFFE5DCCB),
+              color: selected ? AppTheme.primary : const Color(0xFFDDE3E8),
               width: selected ? 2 : 1,
             ),
           ),
           child: Column(
             children: [
-              Icon(icon, size: 22, color: selected ? AppTheme.primary : const Color(0xFF837B6D)),
+              Icon(icon, size: 22, color: selected ? AppTheme.primary : const Color(0xFF5E6A76)),
               const SizedBox(height: 6),
               Text(
                 label,
                 style: TextStyle(fontFamily: 'Inter', 
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? AppTheme.primary : const Color(0xFF4A453C),
+                  color: selected ? AppTheme.primary : const Color(0xFF3A4653),
                 ),
               ),
             ],
@@ -805,14 +805,14 @@ class _ToggleTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: value ? const Color(0xFFFAF7F0) : const Color(0xFFFAF7F0),
+        color: value ? const Color(0xFFF7F9FA) : const Color(0xFFF7F9FA),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: value ? AppTheme.primary : const Color(0xFFE5DCCB),
+          color: value ? AppTheme.primary : const Color(0xFFDDE3E8),
         ),
       ),
       child: Row(children: [
-        Icon(icon, size: 22, color: value ? AppTheme.primary : const Color(0xFF837B6D)),
+        Icon(icon, size: 22, color: value ? AppTheme.primary : const Color(0xFF5E6A76)),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -820,7 +820,7 @@ class _ToggleTile extends StatelessWidget {
             style: TextStyle(fontFamily: 'Inter', 
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: value ? AppTheme.primary : const Color(0xFF4A453C),
+              color: value ? AppTheme.primary : const Color(0xFF3A4653),
             ),
           ),
         ),
@@ -859,9 +859,9 @@ class _DataOptionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAF7F0),
+        color: const Color(0xFFF7F9FA),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5DCCB)),
+        border: Border.all(color: const Color(0xFFDDE3E8)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -870,7 +870,7 @@ class _DataOptionCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFFAF7F0),
+              color: const Color(0xFFF7F9FA),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, size: 20, color: AppTheme.primary),
@@ -885,7 +885,7 @@ class _DataOptionCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF322E28)),
+                        style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF26303A)),
                       ),
                     ),
                     ?trailing,
@@ -894,7 +894,7 @@ class _DataOptionCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF837B6D)),
+                  style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5E6A76)),
                 ),
                 if (actionLabel != null) ...[
                   const SizedBox(height: 10),

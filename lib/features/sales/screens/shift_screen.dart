@@ -145,7 +145,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
           Text('Смена №$_shiftNumber уже открыта', style: Hifi.ui(size: 20, weight: FontWeight.w700, color: Hifi.chrome)),
           const SizedBox(height: 8),
           Text('Работайте на кассе, или закройте смену с Z-отчётом.',
-              style: Hifi.ui(size: 13, color: const Color(0xFF6B6457))),
+              style: Hifi.ui(size: 13, color: const Color(0xFF56626E))),
           const SizedBox(height: 24),
           FilledButton.icon(
             // The app has no named routes: '/pos' used to throw. The shell
@@ -257,8 +257,8 @@ class _ShiftScreenState extends State<ShiftScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          Text('Ожидаемо: ', style: Hifi.ui(size: 13, color: const Color(0xFF6B6457))),
-          Text(Money.formatTenge(_expected), style: Hifi.mono(size: 13, color: const Color(0xFF6B6457))),
+          Text('Ожидаемо: ', style: Hifi.ui(size: 13, color: const Color(0xFF56626E))),
+          Text(Money.formatTenge(_expected), style: Hifi.mono(size: 13, color: const Color(0xFF56626E))),
         ]),
         const SizedBox(height: 2),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -272,7 +272,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
   /// HifiStepper with its input: 30 + 4 + 60 + 4 + 30.
   static const double _stepperWidth = 128;
 
-  static final TextStyle _headStyle = Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52))
+  static final TextStyle _headStyle = Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF4E5A66))
       .copyWith(letterSpacing: 0.3);
 
   Widget _rightPane(BuildContext context, {double width = 340}) {

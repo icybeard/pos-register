@@ -629,7 +629,7 @@ class _RoleItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(title, style: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600)),
-        Text(description, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF6B6457))),
+        Text(description, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF56626E))),
       ],
     );
   }

@@ -79,14 +79,14 @@ class SyncStatusChip extends ConsumerWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.cloud_off_rounded, size: 11, color: Color(0xFF6B6457)),
+        const Icon(Icons.cloud_off_rounded, size: 11, color: Color(0xFF56626E)),
         const SizedBox(width: 4),
         Text(
           l.syncStandalone.toUpperCase(),
           style: Hifi.ui(
             size: 11,
             weight: FontWeight.w600,
-            color: const Color(0xFF6B6457),
+            color: const Color(0xFF56626E),
           ).copyWith(letterSpacing: 0.3),
         ),
       ]),
@@ -136,7 +136,7 @@ class SyncStatusChip extends ConsumerWidget {
         return Hifi.chromeOffline;
       case SyncStatusTier.grey:
       case null:
-        return const Color(0xFF6B6457);
+        return const Color(0xFF56626E);
     }
   }
 }

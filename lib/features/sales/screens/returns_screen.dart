@@ -41,7 +41,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   /// Item id → units going back (pieces, or grams for weighted goods).
   final Map<String, int> _picked = {};
 
-  static const _muted = Color(0xFF645E52);
+  static const _muted = Color(0xFF4E5A66);
 
   @override
   void dispose() {
