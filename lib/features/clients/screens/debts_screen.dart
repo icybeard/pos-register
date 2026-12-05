@@ -32,7 +32,7 @@ class DebtsScreen extends StatefulWidget {
 
 class _DebtsScreenState extends State<DebtsScreen> {
   static const _overdueDays = 14;
-  static const _muted = Color(0xFF6B6457);
+  static const _muted = Color(0xFF56626E);
 
   bool _loading = true;
   bool _paying = false;
@@ -127,7 +127,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
             const SizedBox(height: 12),
             Text(l.debtsLoadFailed,
                 textAlign: TextAlign.center,
-                style: Hifi.ui(size: 15, weight: FontWeight.w500, color: const Color(0xFF1F1B16))),
+                style: Hifi.ui(size: 15, weight: FontWeight.w500, color: const Color(0xFF141A20))),
             const SizedBox(height: 16),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Hifi.chrome),
@@ -215,7 +215,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
     final selected = _selectedId == d.clientId;
     final days = d.daysOverdue(DateTime.now());
     return Material(
-      color: selected ? const Color(0xFFFAF7F0) : Colors.white,
+      color: selected ? const Color(0xFFF7F9FA) : Colors.white,
       child: InkWell(
         onTap: () => setState(() => _selectedId = d.clientId),
         child: Container(
@@ -354,7 +354,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
   Widget _th(String label, {TextAlign align = TextAlign.left}) => Text(
         label,
         textAlign: align,
-        style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52)).copyWith(letterSpacing: 0.3),
+        style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF4E5A66)).copyWith(letterSpacing: 0.3),
       );
 
   Widget _rightPanel(AppLocalizations l, bool pushed) {

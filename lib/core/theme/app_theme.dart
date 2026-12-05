@@ -12,12 +12,12 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  // === Brand · Primary (Terracotta) === see pos-docs/design-system/palette.md
-  // Darkened from 0xFFBF5F30: cream text on it was 4.0:1, now 5.1:1.
-  static const Color primary = Color(0xFFA6512A);
-  static const Color primaryContainer = Color(0xFFFAE0C9);
-  static const Color onPrimaryContainer = Color(0xFF432011);
-  static const Color inversePrimary = Color(0xFFF3C197);
+  // === Brand · Primary («Холодный графит» steel blue) ===
+  // Was terracotta 0xFFA6512A; light text on this blue is 6.3:1.
+  static const Color primary = Color(0xFF2F5F8F);
+  static const Color primaryContainer = Color(0xFFD6E4F2);
+  static const Color onPrimaryContainer = Color(0xFF14263A);
+  static const Color inversePrimary = Color(0xFFA9C8E8);
 
   // === Secondary · pos-register's identity accent (Blue) ===
   static const Color secondary = Color(0xFF3567AD);
@@ -35,20 +35,20 @@ class AppTheme {
   static const Color warning = Color(0xFF8A5A12);
   static const Color info = Color(0xFF1E7A93);
 
-  // === Sidebar (warm-neutral / ink) ===
-  // Names preserved; recolored from the old slate-navy to KeregeSystem ink + cream.
-  static const Color sidebarBg = Color(0xFF1D1A16);          // neutral-900 (ink)
-  // The selected row was 0xFF322E28 on the 0xFF1D1A16 sidebar (1.3:1),
-  // hard to see; neutral-700 plus the accent bar in _SidebarItem shows it.
-  static const Color sidebarActiveBg = Color(0xFF4A453C);    // neutral-700
-  static const Color sidebarActiveText = Color(0xFFE89D65);  // primary-300 (warm highlight)
-  static const Color sidebarText = Color(0xFFA59C8B);        // neutral-400
+  // === Sidebar («Холодный графит») ===
+  // Cool graphite; the dark theme keeps its warm neutrals.
+  static const Color sidebarBg = Color(0xFF141A20);          // neutral-900 (ink)
+  // A selected row the colour of the top bar was hard to see (1.3:1);
+  // a lighter slate plus the accent bar in _SidebarItem shows it.
+  static const Color sidebarActiveBg = Color(0xFF3A4653);    // neutral-700
+  static const Color sidebarActiveText = Color(0xFF7FB7E8);  // light steel blue
+  static const Color sidebarText = Color(0xFF9AA7B4);        // neutral-400
 
   // === Surfaces (light) ===
-  static const Color bgLight = Color(0xFFFAF7F0);            // neutral-50 (cream)
+  static const Color bgLight = Color(0xFFF7F9FA);            // neutral-50 (cream)
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceHoverLight = Color(0xFFF3EDE0);  // neutral-100
-  static const Color borderLight = Color(0xFFE5DCCB);        // neutral-200
+  static const Color surfaceHoverLight = Color(0xFFEEF1F4);  // neutral-100
+  static const Color borderLight = Color(0xFFDDE3E8);        // neutral-200
 
   // === Surfaces (dark) ===
   static const Color bgDark = Color(0xFF100E0C);             // neutral-950
@@ -58,43 +58,43 @@ class AppTheme {
 
   // === Shared component styling ===
   /// Hifi.chrome — duplicated here so app_theme stays free of the Hifi import.
-  static const _hifiChrome = Color(0xFF322E28);
+  static const _hifiChrome = Color(0xFF26303A);
   static final _buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   static const _buttonMinSize = Size(48, 52);
   static final _inputBorder = OutlineInputBorder(borderRadius: BorderRadius.circular(12));
 
-  /// Light theme — cream surfaces, ink text, terracotta primary.
+  /// Light theme («Холодный графит») — cool grey surfaces, graphite text, steel-blue primary.
   static ThemeData get light {
     const cs = ColorScheme(
       brightness: Brightness.light,
       primary: primary,
-      onPrimary: Color(0xFFFAF7F0),                          // cream
+      onPrimary: Color(0xFFF7F9FA),                          // cream
       primaryContainer: primaryContainer,
       onPrimaryContainer: onPrimaryContainer,
       secondary: secondary,
-      onSecondary: Color(0xFFFAF7F0),
+      onSecondary: Color(0xFFF7F9FA),
       secondaryContainer: secondaryContainer,
       onSecondaryContainer: Color(0xFF14253D),               // secondary-900
       tertiary: tertiary,
-      onTertiary: Color(0xFFFAF7F0),
+      onTertiary: Color(0xFFF7F9FA),
       tertiaryContainer: tertiaryContainer,
       onTertiaryContainer: Color(0xFF34290D),                // accent-900
       error: error,
-      onError: Color(0xFFFAF7F0),
+      onError: Color(0xFFF7F9FA),
       errorContainer: Color(0xFFFBE9E7),                     // error-50
       onErrorContainer: Color(0xFF531311),                   // error-800
       surface: bgLight,                                       // cream page bg
-      onSurface: Color(0xFF1D1A16),                           // ink
-      onSurfaceVariant: Color(0xFF4A453C),                    // neutral-700
-      outline: Color(0xFF6B6457),                             // neutral-500
-      outlineVariant: Color(0xFFC8BFAC),                      // neutral-300
+      onSurface: Color(0xFF141A20),                           // ink
+      onSurfaceVariant: Color(0xFF3A4653),                    // neutral-700
+      outline: Color(0xFF56626E),                             // neutral-500
+      outlineVariant: Color(0xFFBFC8D1),                      // neutral-300
       surfaceContainerLowest: surfaceLight,                   // pure white
-      surfaceContainerLow: Color(0xFFFAF7F0),                 // cream
-      surfaceContainer: Color(0xFFF3EDE0),                    // neutral-100
-      surfaceContainerHigh: Color(0xFFE5DCCB),                // neutral-200
-      surfaceContainerHighest: Color(0xFFC8BFAC),             // neutral-300
-      inverseSurface: Color(0xFF322E28),                      // neutral-800
-      onInverseSurface: Color(0xFFFAF7F0),
+      surfaceContainerLow: Color(0xFFF7F9FA),                 // cream
+      surfaceContainer: Color(0xFFEEF1F4),                    // neutral-100
+      surfaceContainerHigh: Color(0xFFDDE3E8),                // neutral-200
+      surfaceContainerHighest: Color(0xFFBFC8D1),             // neutral-300
+      inverseSurface: Color(0xFF26303A),                      // neutral-800
+      onInverseSurface: Color(0xFFF7F9FA),
       inversePrimary: inversePrimary,
       surfaceTint: primary,
     );
@@ -342,11 +342,11 @@ class PosColors {
   Color get successBg => _isDark ? AppTheme.success.withValues(alpha: 0.18) : const Color(0xFFE7F6ED); // success-50
   Color get errorBg   => _isDark ? AppTheme.error.withValues(alpha: 0.18)   : const Color(0xFFFBE9E7); // error-50
   Color get warningBg => _isDark ? AppTheme.warning.withValues(alpha: 0.18) : const Color(0xFFFEF6E0); // warning-50
-  Color get accentBg  => _isDark ? AppTheme.primary.withValues(alpha: 0.22) : const Color(0xFFFDF3EC); // primary-50
+  Color get accentBg  => _isDark ? AppTheme.primary.withValues(alpha: 0.22) : const Color(0xFFEEF4FA); // primary-50
 
   // Foreground colors — tuned darker on light, lighter on dark for contrast.
   Color get successFg => _isDark ? const Color(0xFF8FD2A8) : const Color(0xFF226E47); // success-700
   Color get errorFg   => _isDark ? const Color(0xFFEA9690) : const Color(0xFF952520); // error-700
   Color get warningFg => _isDark ? const Color(0xFFFBCF69) : const Color(0xFF905C13); // warning-700
-  Color get accentFg  => _isDark ? const Color(0xFFE89D65) : const Color(0xFFA44D24); // primary-300 / primary-700
+  Color get accentFg  => _isDark ? const Color(0xFFE89D65) : const Color(0xFF244B72); // primary-300 / primary-700
 }

@@ -182,7 +182,7 @@ class _CartPaneState extends ConsumerState<_CartPane> {
           hint: l.posSearchHint,
           onSubmitted: _onSubmitted,
           onChanged: _onChanged,
-          trailing: Text('⏎ Enter', style: Hifi.mono(size: 10, color: const Color(0xFF736B5E))),
+          trailing: Text('⏎ Enter', style: Hifi.mono(size: 10, color: const Color(0xFF5E6A76))),
         ),
         const SizedBox(height: 8),
         LastAddedStrip(
@@ -291,9 +291,9 @@ class _CartTable extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             const Icon(Icons.shopping_cart_outlined, size: 36, color: Hifi.border),
             const SizedBox(height: 8),
-            Text(l.posCartEmpty, style: Hifi.ui(size: 13, color: const Color(0xFF736B5E))),
+            Text(l.posCartEmpty, style: Hifi.ui(size: 13, color: const Color(0xFF5E6A76))),
             const SizedBox(height: 2),
-            Text(l.posCartEmptyHint, style: Hifi.ui(size: 11, color: const Color(0xFF736B5E))),
+            Text(l.posCartEmptyHint, style: Hifi.ui(size: 11, color: const Color(0xFF5E6A76))),
           ]),
         ),
       );
@@ -338,7 +338,7 @@ class _CartTable extends StatelessWidget {
   Widget _h(String label, TextAlign align) => Text(
         label.toUpperCase(),
         textAlign: align,
-        style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF645E52))
+        style: Hifi.ui(size: 11, weight: FontWeight.w600, color: const Color(0xFF4E5A66))
             .copyWith(letterSpacing: 0.3),
       );
 }
@@ -395,7 +395,7 @@ class _CartRow extends ConsumerWidget {
             const SizedBox(height: 2),
             Text(
               '${Money.format(item.basePrice)}${item.isWeighted ? "/кг" : "/шт"}',
-              style: Hifi.mono(size: 10, color: const Color(0xFF736B5E)),
+              style: Hifi.mono(size: 10, color: const Color(0xFF5E6A76)),
             ),
           ]),
         ),
@@ -423,7 +423,7 @@ class _CartRow extends ConsumerWidget {
           child: Text(
             Money.format(item.basePrice),
             textAlign: TextAlign.right,
-            style: Hifi.mono(size: 13, color: const Color(0xFF6B6457)),
+            style: Hifi.mono(size: 13, color: const Color(0xFF56626E)),
           ),
         ),
         SizedBox(
@@ -439,7 +439,7 @@ class _CartRow extends ConsumerWidget {
           child: IconButton(
             padding: EdgeInsets.zero,
             onPressed: () => sales.removeFromCart(index),
-            icon: const Icon(Icons.close, size: 18, color: Color(0xFF736B5E)),
+            icon: const Icon(Icons.close, size: 18, color: Color(0xFF5E6A76)),
           ),
         ),
       ]),

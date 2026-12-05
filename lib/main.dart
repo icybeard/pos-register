@@ -211,7 +211,7 @@ class _FatalErrorScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Container(
-        color: const Color(0xFF1D1A16),
+        color: const Color(0xFF141A20),
         alignment: Alignment.center,
         padding: const EdgeInsets.all(24),
         child: const Column(
@@ -228,7 +228,7 @@ class _FatalErrorScreen extends StatelessWidget {
               'Қате орын алды. Қолданбаны қайта іске қосыңыз. '
               'Қайталанса — қолдау қызметіне хабарласыңыз.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFC8BFAC), fontSize: 14),
+              style: TextStyle(color: Color(0xFFBFC8D1), fontSize: 14),
             ),
           ],
         ),
@@ -1272,7 +1272,7 @@ class _MainShellSidebar extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: currentShiftId != null
                         ? const Color(0xFF5AB880)
-                        : const Color(0xFFA59C8B),
+                        : const Color(0xFF9AA7B4),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1341,7 +1341,7 @@ class _MainShellSidebar extends StatelessWidget {
                   width: 36, height: 36,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                        colors: [Color(0xFFA6512A), Color(0xFFA44D24)]),
+                        colors: [Color(0xFF2F5F8F), Color(0xFF244B72)]),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
